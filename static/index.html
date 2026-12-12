@@ -1,0 +1,1761 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Nova</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#02030a">
+<link rel="icon" href="/static/icon-192.png">
+<style>
+  :root { --accent:#3aa8ff; }
+  html,body{margin:0;height:100%;background:#02030a;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:#d6e6ff}
+  #scene{position:fixed;inset:0}
+  #model{position:fixed;top:38px;left:50%;transform:translateX(-50%);font-size:11px;opacity:.6;letter-spacing:.08em;display:none}
+  .usage{font-size:12px;opacity:.75;margin-top:6px;line-height:1.5}
+  #status{position:fixed;top:18px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.35em;text-transform:uppercase;color:var(--accent);opacity:.9;transition:color .4s}
+  #interim{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);font-size:22px;max-width:70vw;text-align:center;opacity:.85;text-shadow:0 0 18px #000}
+  #log{position:fixed;left:16px;top:16px;width:min(400px,36vw);max-height:calc(100vh - 140px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;mask-image:linear-gradient(to bottom,transparent,#000 40px)}
+  #log::-webkit-scrollbar{width:0}
+  .msg{padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.4;backdrop-filter:blur(6px);max-width:92%}
+  .msg.user{align-self:flex-end;background:#ffffff14}
+  .msg.bot{background:#3aa8ff1f;border:1px solid #3aa8ff33}
+  .msg.tool{font-size:12px;opacity:.55;padding:2px 12px;font-family:Consolas,monospace}
+  .msg.error{background:#ff3d5a26;border:1px solid #ff3d5a55}
+  .msg.reminder{background:#ff9a3d26;border:1px solid #ff9a3d66}
+  .msg .src{display:block;margin-top:6px;font-size:11px;opacity:.75;line-height:1.5}
+  .msg .src a{color:var(--accent);text-decoration:none;margin-right:10px;white-space:nowrap;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+  #details{position:fixed;right:16px;top:60px;width:min(460px,40vw);max-height:calc(100vh - 180px);display:none;flex-direction:column;background:#0d1324ee;border:1px solid #ffffff22;border-radius:14px;padding:14px 16px;z-index:6;backdrop-filter:blur(8px)}
+  #details h4{margin:0 0 8px;font-size:15px}
+  #dText{white-space:pre-wrap;font-size:13px;line-height:1.5;overflow-y:auto;flex:1}
+  #dLinks{font-size:12px;margin-top:8px;line-height:1.6;overflow-wrap:anywhere}
+  #dLinks a{color:var(--accent)}
+  #details .btns{display:flex;gap:8px;margin-top:10px}
+  #details button,.small{background:#ffffff14;color:inherit;border:1px solid #ffffff22;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px}
+  .mem{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+  .mem button{background:none;border:none;color:#ff6b80;cursor:pointer}
+  #qr,#qr2,#qr3{background:#fff;padding:8px;border-radius:8px;display:inline-block;line-height:0}
+  #qr2 svg{width:230px;height:230px;display:block} #qr3 svg{width:150px;height:150px;display:block}
+  #bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#0b1020cc;border:1px solid #ffffff14;padding:8px;border-radius:999px;backdrop-filter:blur(10px)}
+  #bar button{background:#ffffff0d;border:1px solid #ffffff1a;color:inherit;border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer;transition:.2s}
+  #bar button:hover{background:#ffffff22}
+  #bar button.on{background:var(--accent);color:#02030a;border-color:transparent}
+  #volBox{display:flex;align-items:center;gap:4px;padding:0 6px 0 8px;font-size:15px;opacity:.85}
+  #volBox input{width:84px;accent-color:var(--accent);cursor:pointer}
+  #bar button.convo{box-shadow:0 0 0 2px var(--accent),0 0 18px var(--accent)}
+  #text{background:transparent;border:none;outline:none;color:inherit;font-size:14px;width:260px;padding:0 10px}
+  #cam{position:fixed;right:16px;bottom:16px;width:240px;height:180px;border-radius:14px;overflow:hidden;border:1px solid #ffffff1f;background:#000;display:none}
+  #cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #hint{position:fixed;right:16px;top:16px;font-size:12px;opacity:.5;text-align:right;line-height:1.6}
+  #confirm{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10}
+  #confirm .box{background:#0d1324;border:1px solid #ffffff22;border-radius:16px;padding:22px;max-width:640px;width:90vw}
+  #confirm pre{background:#000;padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-all;max-height:40vh;overflow:auto;font-size:13px}
+  #confirm button{padding:10px 20px;border-radius:10px;border:none;font-size:15px;cursor:pointer;margin-right:8px}
+  #yes{background:#3dffa8}#no{background:#ff3d5a;color:#fff}
+  #settings{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}
+  #settings .box{background:#0d1324;border:1px solid #ffffff22;border-radius:16px;padding:22px 24px;width:min(560px,92vw);max-height:90vh;overflow-y:auto}
+  #settings h3{margin:0 0 12px}
+  .prov{display:block;border:1px solid #ffffff1a;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:#ffffff08}
+  .prov:has(input:checked){border-color:var(--accent);background:#3aa8ff14}
+  .prov b{font-size:15px}.prov small{display:block;opacity:.65;margin:3px 0 0 24px;line-height:1.4}
+  .pfields{margin:8px 0 0 24px;display:none}
+  .prov:has(input:checked) .pfields{display:block}
+  .field{display:block;font-size:12px;opacity:.85;margin:8px 0 3px}
+  #settings input[type=text],#settings input[type=password],#settings select{width:100%;box-sizing:border-box;background:#000;border:1px solid #ffffff22;color:inherit;border-radius:8px;padding:8px;font-size:13px}
+  #settings a{color:var(--accent)}
+  .row{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:13px}
+  #sSave{background:var(--accent);color:#02030a;border:none;border-radius:10px;padding:10px 22px;font-size:15px;cursor:pointer;font-weight:600}
+  #upd{position:fixed;top:44px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#0d1324ee;border:1px solid var(--accent);border-radius:999px;padding:6px 8px 6px 16px;font-size:13px;z-index:5;backdrop-filter:blur(8px)}
+  #upd button{background:var(--accent);color:#02030a;border:none;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600}
+  #upd .x{background:transparent;color:inherit;padding:6px 8px}
+  #updInfo{font-size:12px;opacity:.75;margin-top:6px}
+  /* ---- Update-Übersicht ---- */
+  #news{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:30}
+  #news .nbox{background:#0b1020;border:1px solid #ffffff22;border-radius:16px;width:min(720px,94vw);max-height:86vh;display:flex;flex-direction:column}
+  #news .nhead{display:flex;align-items:center;gap:10px;padding:16px 18px 10px;border-bottom:1px solid #ffffff14}
+  #news .nhead b{flex:1;font-size:17px;letter-spacing:.06em}
+  #news .nhead button{background:#ffffff14;color:inherit;border:none;border-radius:8px;padding:6px 12px;cursor:pointer}
+  #newsList{overflow-y:auto;padding:6px 18px 18px}
+  .nv{padding:12px 0;border-bottom:1px solid #ffffff10}
+  .nv h4{margin:0 0 4px;font-size:15px;font-weight:600}
+  .nv .nm{font-size:12px;opacity:.6;margin-bottom:6px}
+  .nv .nb{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+  .nv .nb.inst{background:#1f6f4a;color:#c9ffe3}.nv .nb.new{background:var(--accent);color:#02030a}
+  .nv ul{margin:4px 0 0 18px;padding:0;font-size:13px;line-height:1.5}
+  .nv .sub{list-style:none;margin-left:-18px;font-size:11px;letter-spacing:.08em;opacity:.65;margin-top:6px}
+  .nv p{margin:4px 0 0;font-size:13px;line-height:1.5;opacity:.85}
+  #sCancel{background:#ffffff14;color:inherit;border:none;border-radius:10px;padding:10px 18px;font-size:15px;cursor:pointer}
+  /* ---- Handy (Hochformat) ---- */
+  @media (max-width: 700px) {
+    #hint, #camBtn, #ovBtn, #cam { display: none !important }
+    #status { top: calc(10px + env(safe-area-inset-top)); font-size: 11px; letter-spacing: .25em; white-space: nowrap }
+    #model { top: calc(28px + env(safe-area-inset-top)) }
+    #log { left: 10px; right: 10px; width: auto; top: calc(48px + env(safe-area-inset-top)); max-height: 42vh }
+    .msg { font-size: 15px; max-width: 96% }
+    #interim { bottom: 150px; font-size: 19px; max-width: 92vw }
+    #bar { left: 8px; right: 8px; transform: none; bottom: calc(10px + env(safe-area-inset-bottom)); flex-wrap: wrap;
+           justify-content: center; border-radius: 22px; gap: 6px }
+    #bar button { padding: 12px 14px; font-size: 15px }
+    #micBtn { flex: 1 1 100%; padding: 18px !important; font-size: 18px !important }
+    #text { order: 10; flex: 1 1 100%; width: auto; padding: 10px; font-size: 16px; background: #ffffff0d; border-radius: 12px }
+    #settings .box, #confirm .box { width: 100vw; max-width: 100vw; max-height: 100vh; border-radius: 0; box-sizing: border-box }
+    #details { left: 8px; right: 8px; width: auto; top: auto; bottom: 170px; max-height: 50vh }
+    #upd { top: calc(46px + env(safe-area-inset-top)); left: 8px; right: 8px; transform: none; border-radius: 14px; flex-wrap: wrap }
+  }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="status">verbinde…</div>
+<div id="model" title="Welches Claude-Modell gerade antwortet"></div>
+<div id="log"></div>
+<div id="upd"><span id="updText"></span><button id="updBtn">Jetzt aktualisieren</button><button class="x" id="updNews" title="Was ist neu?">Was ist neu?</button><button class="x" id="updX" title="Später">✕</button></div>
+<div id="news"><div class="nbox"><div class="nhead"><b>WAS IST NEU</b><span id="newsVer" style="font-size:12px;opacity:.6"></span><button id="newsX">Schließen</button></div><div id="newsList">Lade …</div></div></div>
+<div id="interim"></div>
+<div id="hint">
+  Leertaste / Mikro = sprechen<br>
+  Esc = Stopp<br>
+  Strg+Alt+N = Nova ein/aus · Strg+Alt+Leertaste = sprechen<br>
+  ✊ Faust halten = zuhören<br>
+  🤏 Pinch = Kugel greifen &amp; ziehen<br>
+  🤏🤏 Zwei Hände = Größe ändern<br>
+  ✋ Offene Hand = Partikel wegdrücken
+</div>
+<div id="cam"><video id="video" autoplay playsinline muted></video><canvas id="overlay"></canvas></div>
+<div id="bar">
+  <button id="micBtn" title="Sprechen (Leertaste)">🎤 Sprechen</button>
+  <button id="alwaysBtn" title="Dauerhaft zuhören – reagiert auf das Codewort">👂 Codewort</button>
+  <button id="camBtn" title="Handsteuerung">📷 Kamera</button>
+  <button id="ovBtn" title="Nova als kleine Kugel über allen Programmen (Strg+Alt+N holt sie zurück)" style="display:none">🫧 Overlay</button>
+  <input id="text" placeholder="…oder hier schreiben + Enter">
+  <button id="stopBtn" title="Stopp (Esc)" style="display:none">■ Stopp</button>
+  <button id="resetBtn" title="Neues Gespräch">↺</button>
+  <span id="volBox" title="Lautstärke der Stimme"><span id="volIcon">🔊</span><input type="range" id="volSlider" min="0" max="100" step="1"></span>
+  <button id="barNews" title="Was ist neu? – die letzten Updates">Neu</button>
+  <button id="setBtn" title="Einstellungen">⚙</button>
+</div>
+<div id="details"><h4 id="dTitle"></h4><div id="dText"></div><div id="dLinks"></div>
+  <div class="btns"><button id="dCopy">In die Zwischenablage</button><button id="dClose">Schließen</button></div></div>
+<div id="confirm"><div class="box">
+  <h3 id="cTitle" style="margin-top:0">Befehl ausführen?</h3>
+  <pre id="cDetail"></pre>
+  <div style="margin-top:14px"><button id="yes">Ja (Enter)</button><button id="no">Nein (Esc)</button>
+  <span style="font-size:12px;opacity:.6">…oder sagen Sie einfach „Ja“ oder „Nein“</span></div>
+</div></div>
+
+<div id="settings"><div class="box">
+  <h3>Einstellungen</h3>
+  <div style="font-size:13px;opacity:.7;margin-bottom:10px">Gehirn von Nova:</div>
+  <label class="prov"><input type="radio" name="prov" value="ollama"> <b>Lokal mit Ollama</b>
+    <small>Kostenlos, kein Key, offline. Etwa 8 GB Grafikspeicher. <span id="olNote"></span></small>
+    <div class="pfields">
+      <span class="field">Modell</span>
+      <input type="text" id="sOllamaModel" list="olModels">
+      <datalist id="olModels"></datalist>
+      <div id="olInfo" style="font-size:12px;opacity:.8;margin:4px 0;line-height:1.5"></div>
+      <div class="row" style="gap:8px"><button class="small" id="olPull" style="display:none">Jetzt herunterladen</button></div>
+      <div style="font-size:12px;opacity:.6;line-height:1.5">Jedes Ollama-Modell mit „tools“ geht – z. B. die qwen3- und qwen4-Reihe.
+        Den genauen Namen von <a href="https://ollama.com/library" target="_blank">ollama.com/library ↗</a> übernehmen
+        (z. B. <code>qwen3:14b</code>). Faustregel: Modellgröße in GB sollte kleiner sein als Ihr Grafikspeicher.</div>
+      <div class="row"><input type="checkbox" id="sOllamaVision"> Modell kann Bilder sehen (Screenshots + Mausklicks erlauben – wird bei Modellen mit „vision“ automatisch erkannt)</div>
+    </div></label>
+  <label class="prov"><input type="radio" name="prov" value="gemini"> <b>Google Gemini</b>
+    <small>Kostenloser Key, sehr gut, versteht Screenshots. <a href="https://aistudio.google.com/apikey" target="_blank">Key holen ↗</a></small>
+    <div class="pfields">
+      <span class="field">API-Key</span><input type="password" id="sGeminiKey">
+      <span class="field">Modell („auto“ = neuestes Flash-Modell)</span><input type="text" id="sGeminiModel">
+    </div></label>
+  <label class="prov"><input type="radio" name="prov" value="claude"> <b>Claude</b>
+    <small>Am stärksten bei PC-Aufgaben, kostet API-Guthaben. <a href="https://console.anthropic.com/settings/keys" target="_blank">Key holen ↗</a></small>
+    <div class="pfields">
+      <span class="field">API-Key</span><input type="password" id="sClaudeKey">
+      <span class="field">Modellwahl</span>
+      <select id="sClaudeRouting">
+        <option value="auto">Automatisch – Haiku, bei schwierigen Aufgaben Sonnet (empfohlen)</option>
+        <option value="fast">Immer das schnelle Modell</option>
+        <option value="strong">Immer das starke Modell</option>
+      </select>
+      <div class="row" style="gap:8px">
+        <div style="flex:1"><span class="field">Schnelles Modell</span><input type="text" id="sClaudeFast"></div>
+        <div style="flex:1"><span class="field">Starkes Modell</span><input type="text" id="sClaudeStrong"></div>
+      </div>
+      <div class="row" style="gap:8px">
+        <div style="flex:1"><span class="field">Preis schnell ($/1 Mio.: In/Out/Cache lesen/schreiben)</span><input type="text" id="sPriceFast"></div>
+        <div style="flex:1"><span class="field">Preis stark</span><input type="text" id="sPriceStrong"></div>
+      </div>
+      <div class="row" style="gap:8px">
+        <div style="flex:1"><span class="field">Verlauf (letzte Nachrichten)</span><input type="text" id="sClaudeHistory" inputmode="numeric"></div>
+        <div style="flex:1"><span class="field">Monatslimit in $ (leer = keins)</span><input type="text" id="sClaudeLimit" inputmode="decimal" placeholder="z. B. 10"></div>
+      </div>
+      <div class="row"><input type="checkbox" id="sClaudeSummary"> Ältere Nachrichten kurz zusammenfassen (mit Haiku)</div>
+      <div class="usage" id="usageInfo"></div>
+    </div></label>
+  <span class="field">Name / Codewort</span><input type="text" id="sName">
+  <span class="field">Anrede – wie Nova Sie anspricht</span>
+  <select id="sAnrede"><option value="Sir">Sir</option><option value="Miss">Miss</option><option value="Madam">Madam</option></select>
+  <span class="field">Stimme</span>
+  <select id="sTtsEngine">
+    <option value="edge">Microsoft (kostenlos)</option>
+    <option value="gemini">Google Gemini – sehr natürlich, im Butler-Stil steuerbar (Gemini-Key)</option>
+    <option value="elevenlabs">ElevenLabs – klingt wie ein echter Mensch (eigener Key, kostet)</option>
+  </select>
+  <div id="ttsGemini" style="display:none;margin-top:6px">
+    <select id="sGemVoice">
+      <option value="Charon">Charon – ruhig, sachlich (männlich, empfohlen)</option><option value="Sadaltager">Sadaltager – kundig, gelassen (männlich)</option>
+      <option value="Iapetus">Iapetus – klar (männlich)</option><option value="Orus">Orus – bestimmt (männlich)</option>
+      <option value="Algenib">Algenib – rau, tief (männlich)</option><option value="Rasalgethi">Rasalgethi – erzählend (männlich)</option>
+    </select>
+    <input id="sGemTtsKey" type="password" autocomplete="off" style="width:100%;margin-top:6px" placeholder="Gemini-API-Key (AIza…)">
+    <div style="font-size:11px;opacity:.6">Derselbe Key wie beim Gehirn „Gemini“ – kostenlos auf <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey ↗</a>.</div>
+    <textarea id="sTtsStyle" rows="3" style="width:100%;margin-top:6px;font-size:12px" title="Wie die Stimme sprechen soll"></textarea>
+    <div style="font-size:11px;opacity:.6">Sprechstil – frei änderbar (z. B. „etwas schneller“, „mit britischem Akzent“). Nutzt Ihren Gemini-Key.</div>
+  </div>
+  <div id="ttsEleven" style="display:none;margin-top:6px" class="row">
+    <input id="sElevenKey" type="password" placeholder="ElevenLabs API-Key" style="flex:1">
+    <input id="sElevenVoice" placeholder="Voice-ID (Standard: George)" style="flex:1">
+    <a href="https://elevenlabs.io/app/voice-library" target="_blank" style="align-self:center;font-size:12px">Stimmen ↗</a>
+  </div>
+  <div id="ttsEdge" style="margin-top:6px">
+  <select id="sVoice">
+    <option value="de-DE-ConradNeural">Conrad (männlich)</option><option value="de-DE-KillianNeural">Killian (männlich)</option>
+    <option value="de-DE-FlorianMultilingualNeural">Florian (männlich, sehr natürlich)</option>
+    <option value="de-DE-KatjaNeural">Katja (weiblich)</option><option value="de-DE-AmalaNeural">Amala (weiblich)</option>
+    <option value="de-DE-SeraphinaMultilingualNeural">Seraphina (weiblich, sehr natürlich)</option>
+  </select></div>
+  <span class="field">Lautstärke der Stimme <span id="sVolVal" style="opacity:.7"></span></span>
+  <input type="range" id="sVol" min="0" max="100" step="1" style="width:100%;accent-color:var(--accent)">
+  <div style="font-size:11px;opacity:.6;margin-top:2px" id="sVolHint"></div>
+  <div class="row" style="gap:8px;align-items:center"><button class="small" id="ttsTest">▶ Probehören</button><span id="ttsInfo" style="font-size:12px;opacity:.75"></span></div>
+  <span class="field">Spracherkennung</span>
+  <select id="sStt">
+    <option value="whisper:base">Whisper Base – lokal, schnell, ca. 150 MB</option>
+    <option value="whisper:small">Whisper Small – lokal, empfohlen, ca. 500 MB</option>
+    <option value="whisper:medium">Whisper Medium – lokal, am genauesten, langsamer, ca. 1,5 GB</option>
+    <option value="browser">Edge-Spracherkennung (nur im Edge-Fenster)</option>
+  </select>
+  <span class="field">Fenster (wirkt nach Neustart)</span>
+  <select id="sWin">
+    <option value="app">Eigenes Programmfenster</option>
+    <option value="edge">Edge-App-Fenster (alt)</option>
+  </select>
+  <span class="field">Mikrofon</span>
+  <select id="sMic"></select>
+  <div id="micMeter" style="height:4px;background:#ffffff14;border-radius:4px;margin-top:5px;overflow:hidden"><div id="micLevel" style="height:100%;width:0;background:var(--accent);transition:width .08s"></div></div>
+  <div style="font-size:11px;opacity:.6;margin-top:4px">Der Balken zeigt, ob das gewählte Mikrofon Sie hört. (Nur bei der Edge-Spracherkennung nutzen ältere Edge-Versionen
+    trotzdem das Windows-Standardmikrofon: <a href="#" id="soundSettings">Windows-Soundeinstellungen ↗</a>)</div>
+  <div class="row" style="gap:8px">
+    <div style="flex:1"><span class="field">Rauschunterdrückung</span><select id="sNoise">
+      <option value="off">Aus</option><option value="normal">Normal (Mikrofon-Filter)</option>
+      <option value="strong">Stark (+ Rauschentfernung vor der Erkennung)</option></select></div>
+    <div style="flex:1"><span class="field">Hintergrund ignorieren</span><select id="sGate">
+      <option value="off">Aus (reagiert auf alles)</option><option value="medium">Mittel (TV/Leute leiser ignorieren)</option>
+      <option value="strong">Stark (nur nahe, laute Stimme)</option></select></div>
+  </div>
+  <span class="field">Kamera (für die Handsteuerung)</span>
+  <select id="sCam"></select>
+  <span class="field">Websuche</span>
+  <div class="row" style="gap:8px;margin-top:0">
+    <div style="flex:1"><span class="field">Such-Anbieter (für Gemini/Ollama)</span><select id="sSearchProv">
+      <option value="auto" title="Mit Key Brave/Tavily, sonst DuckDuckGo/Bing">Automatisch</option><option value="brave">Brave Search (Key)</option>
+      <option value="tavily">Tavily (Key)</option><option value="duckduckgo">DuckDuckGo (ohne Key)</option></select></div>
+    <div style="flex:1"><span class="field">Such-API-Key (optional)</span><input type="password" id="sSearchKey"></div>
+  </div>
+  <div class="row" style="gap:8px">
+    <div style="flex:1"><span class="field">Suche bei Claude</span><select id="sClaudeSearch">
+      <option value="server">Claude-Suchtool</option><option value="own">Eigene Suche</option></select></div>
+    <div style="flex:1"><span class="field">Max. Suchen pro Frage</span><input type="text" id="sMaxSearch" inputmode="numeric"></div>
+    <div style="flex:1"><span class="field">Ihr Ort (fürs Wetter)</span><input type="text" id="sCity" placeholder="z. B. Berlin"></div>
+  </div>
+  <span class="field">PC-Steuerung &amp; Sicherheit</span>
+  <div class="row" style="margin-top:0"><input type="checkbox" id="sConsole"> Freie Konsolen-Befehle erlauben (Nova erklärt sie und fragt immer vorher)</div>
+  <div style="font-size:11px;opacity:.6;margin-top:4px">Herunterfahren, Löschen, Überschreiben usw. fragt Nova immer nach. Gelöscht wird nur in den Papierkorb,
+    Systemordner sind gesperrt, jede Aktion steht in actions.log.</div>
+  <span class="field">Persönlichkeit &amp; Gedächtnis</span>
+  <div class="row" style="margin-top:0;gap:14px"><button class="small" id="editPersona">Persönlichkeit bearbeiten ↗</button>
+    <label><input type="checkbox" id="sMemory"> Gedächtnis an</label></div>
+  <div id="memList" class="usage"></div>
+  <div id="syncList" class="usage" style="font-size:13px"></div>
+  <div class="row"><input type="checkbox" id="sConvo"> Gesprächsmodus: nach Novas Antwort ohne Codewort weiter zuhören –
+    Ende nach <input type="text" id="sConvoTime" inputmode="numeric" style="width:44px!important;padding:4px!important"> s Stille oder „tschüss“</div>
+  <span class="field">Overlay (Partikel-Kugel über allen Programmen)</span>
+  <div class="row" style="margin-top:0;gap:10px;flex-wrap:wrap"><label><input type="checkbox" id="sOvAuto"> automatisch, wenn Nova im Hintergrund ist</label>
+    <select id="sOvCorner" style="width:auto"><option value="top_right">oben rechts</option><option value="top_left">oben links</option>
+      <option value="bottom_right">unten rechts</option><option value="bottom_left">unten links</option></select>
+    <select id="sOvSize" style="width:auto"><option value="140">klein</option><option value="180">mittel</option><option value="240">groß</option></select></div>
+  <div class="row" style="gap:8px;align-items:center">Grafik / Leistung:
+    <select id="sGfx" style="width:auto"><option value="high">Hoch (14 000 Partikel)</option>
+      <option value="normal">Normal (empfohlen)</option><option value="eco">Sparsam (schwächere PCs/Laptops)</option></select></div>
+  <div class="row" style="gap:14px"><label><input type="checkbox" id="sAnim"> Cyber-Startanimation</label>
+    <label id="autoRow"><input type="checkbox" id="sAutostart"> Mit Windows starten</label></div>
+  <div class="row" style="margin-top:6px">Begrüßung beim Start:
+    <input type="text" id="sGreeting" style="flex:1" placeholder="leer = Nova bleibt still"></div>
+  <div style="font-size:11px;opacity:.6;margin-top:3px">„auto“ = wechselnd passend zur Tageszeit (z. B. „Willkommen zu Hause, Sir. Wie war Ihr Tag?“) ·
+    eigene Sätze mit | trennen, Nova wählt zufällig · endet sie mit „?“, hört Nova danach auf Ihre Antwort.</div>
+  <div class="row"><input type="checkbox" id="sHotkeys"> Tastenkürzel: <b>Strg+Alt+N</b> Nova zeigen/verstecken, <b>Strg+Alt+Leertaste</b> sprechen (wirkt nach Neustart)</div>
+  <div class="row"><input type="checkbox" id="sBargeIn"> Unterbrechen erlauben (Nova verstummt, wenn Sie dazwischenreden)</div>
+  <span class="field">Handy-App (Android) – unterwegs und zu Hause</span>
+  <div id="phoneBox" class="usage" style="margin-top:0">
+    <div style="font-size:13px;line-height:1.55;opacity:.85">Ohne Zusatzprogramm: Unterwegs denkt die App selbst (mit Ihrem Claude- oder Gemini-Key),
+      zu Hause im selben WLAN antwortet Nova vom PC – mit PC-Steuerung, Gedächtnis und ihrer Stimme.</div>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <button class="small" id="phoneOn">Handy koppeln</button>
+      <button class="small" id="phoneNew" style="display:none">Neu koppeln (alte Handys trennen)</button>
+      <button class="small" id="phoneOff" style="display:none">Ausschalten</button>
+      <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="phoneShare"> API-Keys (Claude/Gemini) ans Handy geben</label>
+      <label style="font-size:13px;display:flex;gap:6px;align-items:center" title="Für unterwegs oder wenn Handy und PC in verschiedenen Netzen sind: über einen Vermittlungsdienst (ntfy.sh), Ende-zu-Ende verschlüsselt"><input type="checkbox" id="phoneRelay"> PC-Steuerung auch aus anderen Netzen (verschlüsselte Fernverbindung)</label>
+    </div>
+    <div id="phoneInfo" style="margin-top:8px;font-size:13px"></div>
+    <div id="phoneQr" style="margin-top:8px;display:none;gap:14px;align-items:center;flex-wrap:nowrap">
+      <div id="qr2" style="flex:none"></div>
+      <div style="font-size:13px;line-height:1.6;flex:1;min-width:240px"><b>Mit der Nova-App (APK):</b> App öffnen → „QR-Code vom PC scannen“ → diesen Code scannen.<br>
+        <b>Ohne App (im Browser):</b> diesen Code mit der Kamera scannen, „Geräte im lokalen Netzwerk“ erlauben,
+        im Chrome-Menü „Zum Startbildschirm hinzufügen“.<br>
+        <button class="small" id="phoneCopy" style="margin-top:4px">Kopplungslink kopieren</button><br>
+        <span style="opacity:.7">Fragt Windows beim ersten Mal nach der Firewall: „Zugriff zulassen“ (privates Netzwerk).</span></div>
+    </div>
+  </div>
+  <div id="apkBox" class="usage" style="margin-top:6px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+    <div id="qr3" style="flex:none"></div>
+    <div style="font-size:13px;line-height:1.6;flex:1;min-width:240px"><b>Nova-App für Android (APK) herunterladen</b><br>
+      Code mit der Handy-Kamera scannen → <span id="apkName">Nova.apk</span> herunterladen → öffnen → installieren.<br>
+      <span style="opacity:.7">Android fragt einmalig, ob Chrome Apps installieren darf: „Zulassen“. Updates meldet die App selbst.</span></div>
+  </div>
+  <span class="field">Google – Kalender, Gmail, Aufgaben, Drive, Kontakte, YouTube</span>
+  <div id="googleBox" class="usage" style="margin-top:0;font-size:13px;line-height:1.55">
+    <div id="googleInfo"></div>
+    <details id="gScriptHelp" style="margin:6px 0"><summary style="cursor:pointer"><b>Einfach einrichten (empfohlen, ohne Cloud Console, ca. 3 Minuten)</b></summary>
+      <ol style="margin:6px 0 0 18px;padding:0">
+        <li><a href="https://script.google.com/home/projects/create" target="_blank">script.google.com → Neues Projekt öffnen ↗</a>
+          (normale Google-Anmeldung, wie bei Gmail).</li>
+        <li>Den vorhandenen Code im Editor komplett löschen, dann <button class="small" id="gCopy">Nova-Skript kopieren</button> und dort einfügen
+          (Strg+V). Oben auf 💾 Speichern.</li>
+        <li>Optional für Aufgaben, Kontakte, YouTube: links bei „Dienste“ auf <b>+</b> → „Tasks API“, „People API“,
+          „YouTube Data API“ jeweils hinzufügen.</li>
+        <li>Oben rechts <b>„Bereitstellen“ → „Neue Bereitstellung“</b> → Zahnrad → <b>„Web-App“</b>.
+          „Ausführen als: <b>Ich</b>“, „Zugriff: <b>Jeder</b>“ → „Bereitstellen“.</li>
+        <li>Google fragt nach Zugriff → Konto wählen → bei „Google hat diese App nicht überprüft“: „Erweitert“ →
+          „Zu Unbenanntes Projekt wechseln“ (es ist Ihr eigenes Skript) → „Zulassen“.</li>
+        <li>Die <b>Web-App-URL</b> (endet auf <code>/exec</code>) kopieren, unten einfügen → „Speichern &amp; testen“.</li>
+      </ol>
+      <div style="opacity:.7;margin-top:4px">Sicherheit: Das Skript läuft nur in Ihrem Google-Konto und antwortet nur mit dem geheimen
+        Schlüssel, der schon im kopierten Code steht. Nicht weitergeben.</div></details>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <input id="gScriptUrl" placeholder="Web-App-URL (https://script.google.com/macros/s/…/exec)" style="flex:1;min-width:260px">
+      <button class="small" id="gScriptSave">Speichern &amp; testen</button>
+    </div>
+    <details id="gAdv" style="margin:8px 0 0"><summary style="cursor:pointer;opacity:.8">Fortgeschritten: eigenes Google-Cloud-Projekt (OAuth)</summary>
+    <details id="googleHelp" style="margin:6px 0" open><summary style="cursor:pointer">Einmalige Einrichtung (ca. 5 Minuten, kostenlos)</summary>
+      <ol style="margin:6px 0 0 18px;padding:0">
+        <li><a href="https://console.cloud.google.com/projectcreate" target="_blank">Google-Cloud-Projekt anlegen ↗</a> (Name z. B. „Nova“).</li>
+        <li>Schnittstellen aktivieren (jeweils „Aktivieren“ klicken):
+          <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank">Kalender</a> ·
+          <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank">Gmail</a> ·
+          <a href="https://console.cloud.google.com/apis/library/tasks.googleapis.com" target="_blank">Aufgaben</a> ·
+          <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank">Drive</a> ·
+          <a href="https://console.cloud.google.com/apis/library/people.googleapis.com" target="_blank">Kontakte</a> ·
+          <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank">YouTube</a></li>
+        <li><a href="https://console.cloud.google.com/auth/branding" target="_blank">OAuth-Zustimmung einrichten ↗</a>: Zielgruppe „Extern“,
+          Ihre E-Mail eintragen. Unter „Zielgruppe“ auf <b>„App veröffentlichen“</b> klicken (sonst läuft die Anmeldung nach 7 Tagen ab).</li>
+        <li><a href="https://console.cloud.google.com/auth/clients" target="_blank">Client erstellen ↗</a>: Typ <b>„Desktop-App“</b> →
+          Client-ID und Clientschlüssel unten eintragen.</li>
+        <li>„Mit Google verbinden“ → im Browser Ihr Konto wählen. Erscheint „Google hat diese App nicht überprüft“:
+          „Erweitert“ → „Zu Nova wechseln“ (es ist Ihre eigene App) und alle Häkchen setzen.</li>
+      </ol></details>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <input id="gClientId" placeholder="Client-ID (…apps.googleusercontent.com)" style="flex:2;min-width:220px">
+      <input id="gSecret" type="password" placeholder="Clientschlüssel" style="flex:1;min-width:150px">
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="small" id="gConnect">Mit Google verbinden</button>
+    </details>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="small" id="gTest" style="display:none">Testen</button>
+      <button class="small" id="gDisconnect" style="display:none">Trennen</button>
+    </div>
+  </div>
+  <span class="field">Handy per ADB – volle Rechte (WLAN, mobile Daten, Bluetooth, Flugmodus, Handy-Screenshot, Apps, Dateien)</span>
+  <div id="adbBox" class="usage" style="margin-top:0;font-size:13px;line-height:1.55">
+    <div id="adbInfo">…</div>
+    <details id="adbHelp" style="margin:6px 0"><summary style="cursor:pointer"><b>Einmalig einrichten (ca. 3 Minuten)</b></summary>
+      <ol style="margin:6px 0 0 18px;padding:0">
+        <li>Am Handy: Einstellungen → Über das Telefon → <b>7× auf „Build-Nummer“</b> tippen (Entwickleroptionen sind dann an).</li>
+        <li>Einstellungen → System → <b>Entwickleroptionen</b> → <b>„Debugging über WLAN“</b> einschalten (Handy und PC im selben WLAN).</li>
+        <li>Darin auf <b>„Gerät mit Kopplungscode koppeln“</b> tippen → IP-Adresse:Port und den 6-stelligen Code unten eintragen → „Koppeln“.</li>
+        <li>Dann <b>„Rechte aufs Handy übertragen“</b>: Die Nova-App bekommt alle Rechte auf einmal (Bedienhilfe, Benachrichtigungen,
+          Kontakte, Akku …) und schaltet nach jedem Handy-Neustart das WLAN-Debugging selbst wieder ein.</li>
+      </ol>
+      <div style="opacity:.7;margin-top:4px">Mit USB-Kabel geht es auch: „USB-Debugging“ einschalten, anstecken, am Handy „Zulassen“ → „Verbinden“.
+        Nova lädt dafür einmalig die offiziellen Android-Werkzeuge (platform-tools) von Google herunter (ca. 7 MB).
+        Gekoppelt ist nur dieser PC – andere Geräte im WLAN kommen ohne Kopplung nicht aufs Handy.</div></details>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <input id="adbAddr" placeholder="IP:Port, z. B. 192.168.178.23:37099" style="flex:2;min-width:200px">
+      <input id="adbCode" placeholder="Code (6 Ziffern)" inputmode="numeric" maxlength="6" style="flex:1;min-width:110px">
+      <button class="small" id="adbPair">Koppeln</button>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="small" id="adbConnect">Verbinden</button>
+      <button class="small" id="adbGrant">Rechte aufs Handy übertragen</button>
+    </div>
+  </div>
+  <span class="field">Smart Home – Licht, Steckdosen, Heizung, Rollläden, Kaffeevollautomat &amp; Haushaltsgeräte</span>
+  <div id="shBox" class="usage" style="margin-top:0;font-size:13px;line-height:1.55">
+    <div id="shInfo" style="margin-bottom:4px">Marke aufklappen, Zugang eintragen, „Speichern &amp; testen“. Danach z. B.: „Mach das Licht im Wohnzimmer aus“,
+      „Stell die Heizung im Bad auf 22 Grad“, „Mach mir einen Espresso“.</div>
+    <div id="shList"></div>
+    <div style="opacity:.7;margin-top:6px">Alle anderen Marken (Bosch Smart Home, Homematic IP, tado, Netatmo, Miele, Sonos, Xiaomi, Ring, Eve, Matter, Zigbee …)
+      über <b>Home Assistant</b>. Amazon Alexa und Google Home haben keine offene Schnittstelle – deren Geräte über den Hersteller oben oder Home Assistant verbinden.
+      Zugangsdaten bleiben nur auf diesem PC.</div>
+    <div class="row" style="gap:8px;margin-top:6px"><button class="small" id="shDevices">Alle Geräte anzeigen</button></div>
+    <div id="shDevList" style="display:none;max-height:260px;overflow:auto;margin-top:6px;white-space:pre-line"></div>
+  </div>
+  <span class="field">Anrufe – Nova ruft Sie an (Erinnerungen, Aufträge, Wichtiges)</span>
+  <div id="callBox" class="usage" style="margin-top:0;font-size:13px;line-height:1.55">
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="callOn"> Nova darf mich anrufen</label>
+    <div style="opacity:.8;margin:4px 0 6px">1. Zuerst klingelt die <b>Nova-App</b> auf dem Handy (kostenlos, braucht die Fernverbindung oben).<br>
+      2. Nimmt niemand ab, kommt ein <b>normaler Telefonanruf</b> über Twilio (optional, kostet ein paar Cent pro Minute).</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px">
+      <input id="twSid" placeholder="Twilio Account SID (AC…)" style="flex:1;min-width:200px">
+      <input id="twToken" type="password" placeholder="Twilio Auth Token" style="flex:1;min-width:160px">
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <input id="twFrom" placeholder="Twilio-Nummer (+49…)" style="flex:1;min-width:160px">
+      <input id="callNumber" placeholder="Meine Handynummer (+49…)" style="flex:1;min-width:160px">
+      <select id="twVoice" style="width:auto"><option value="Polly.Daniel-Neural">Stimme: Daniel (männlich)</option>
+        <option value="Polly.Vicki-Neural">Stimme: Vicki (weiblich)</option></select>
+      <select id="callRing" style="width:auto"><option value="30">App klingelt 30 s</option><option value="45">App klingelt 45 s</option><option value="60">App klingelt 60 s</option></select>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="small" id="callSave">Speichern</button>
+      <button class="small" id="callTestApp">📱 Testanruf über die App</button>
+      <button class="small" id="callTestPhone">☎ Testanruf aufs Telefon</button>
+      <a href="https://www.twilio.com/try-twilio" target="_blank" style="align-self:center">Twilio-Konto anlegen ↗</a>
+    </div>
+    <div id="callInfo" style="margin-top:6px"></div>
+  </div>
+  <span class="field">Handy über Tailscale (optional, PC-Steuerung auch unterwegs)</span>
+  <div id="remoteBox" class="usage" style="margin-top:0">
+    <div class="row" style="margin-top:0;gap:10px;flex-wrap:wrap">
+      <button class="small" id="remoteOn">Handy-Zugriff aktivieren</button>
+      <button class="small" id="remoteOff" style="display:none">Ausschalten</button>
+      <button class="small" id="remotePin" style="display:none">Neue PIN (alle Handys abmelden)</button>
+    </div>
+    <div id="remoteInfo" style="margin-top:8px"></div>
+    <div id="remoteQr" style="margin-top:8px;display:none;gap:14px;align-items:center;flex-wrap:wrap">
+      <div id="qr"></div>
+      <div style="font-size:13px;line-height:1.6">1. Auf dem Handy die App <b>Tailscale</b> installieren und mit demselben Konto anmelden.<br>
+        2. QR-Code scannen (oder Adresse öffnen): <b id="remoteUrl"></b><br>3. PIN eingeben: <b id="remotePinText" style="letter-spacing:.2em"></b><br>
+        4. Im Chrome-Menü „Zum Startbildschirm hinzufügen“ – fertig, Nova ist eine App.</div>
+    </div>
+  </div>
+  <span class="field">Updates</span>
+  <div class="row" style="margin-top:0"><span id="verText"></span><button id="checkUpd" style="background:#ffffff14;color:inherit;border:1px solid #ffffff22;border-radius:8px;padding:5px 10px;cursor:pointer">Nach Updates suchen</button><button id="showNews" style="background:#ffffff14;color:inherit;border:1px solid #ffffff22;border-radius:8px;padding:5px 10px;cursor:pointer">Was ist neu?</button></div>
+  <div id="updInfo"></div>
+  <div style="margin-top:18px;display:flex;gap:8px"><button id="sSave">Speichern</button><button id="sCancel">Abbrechen</button></div>
+</div></div>
+
+<script src="/static/qrcode.js"></script>
+<script type="importmap">{"imports":{"three":"/static/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+const $ = id => document.getElementById(id);
+let cfg = await fetch('/config').then(r => r.json()).catch(() => ({ name: 'Nova' }));
+let NAME = cfg.name || 'Nova';
+document.title = NAME;
+const IS_APP = new URLSearchParams(location.search).has('app');
+const IS_REMOTE = !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);    // Nova auf dem Handy
+if ('serviceWorker' in navigator && IS_REMOTE) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if (cfg.appWindow && !IS_APP && !IS_REMOTE) {
+  // Altes Edge-Fenster aus einer früheren Version: Nova läuft jetzt als eigenes Programm.
+  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;line-height:1.6">' +
+    'Nova läuft jetzt als eigenes Programmfenster.<br>Dieses alte Fenster können Sie schließen.</div>';
+  setTimeout(() => window.close(), 1500);
+  throw new Error('altes Fenster');
+}
+
+/* ================= Zustand ================= */
+const COLORS = { idle:0x3aa8ff, listening:0x3dffa8, thinking:0xb36bff, speaking:0xff9a3d, error:0xff3d5a };
+const LABELS = { idle:'', listening:'hört zu', thinking:'denkt nach', speaking:'spricht', error:'fehler' };
+let state = 'idle', busy = false, speaking = false, listening = false, alwaysOn = false;
+const targetColor = new THREE.Color(COLORS.idle);
+function setState(s, label) {
+  state = s; targetColor.set(COLORS[s]);
+  $('stopBtn').style.display = (busy || speaking) ? '' : 'none';
+  const hex = '#' + targetColor.getHexString();
+  document.documentElement.style.setProperty('--accent', hex);
+  $('status').textContent = label || (s === 'idle' ? `${NAME} · ${cfg.providerLabel || 'bereit'}` : LABELS[s]);
+  $('micBtn').classList.toggle('on', s === 'listening');
+  updateMonitor();
+  reportUi(s, $('status').textContent);
+}
+/* ---- Overlay-Kugel: Zustand, Pegel und Untertitel an Nova melden ---- */
+function reportUi(s, label) {
+  try {                                      // (ws gibt es beim allerersten Aufruf evtl. noch nicht)
+    if (!ws || ws.readyState !== 1) return;
+    const lab = s === 'idle' ? '' : (s === 'error' ? 'fehler' : label);
+    ws.send(JSON.stringify({ type: 'ui', state: s, label: lab }));
+  } catch {}
+}
+function reportCaption(text) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ui', caption: text || '' })); }
+setInterval(() => {                          // Pegel nur schicken, wenn Nova im Hintergrund ist (dann sieht man die Kugel)
+  if (!ws || ws.readyState !== 1 || (document.hasFocus() && !document.hidden)) return;
+  let lv = 0; try { lv = readLevel(); } catch {}
+  ws.send(JSON.stringify({ type: 'ui', level: Math.round(lv * 100) / 100 }));
+}, 80);
+function addMsg(kind, text, sources) {
+  const d = document.createElement('div'); d.className = 'msg ' + kind; d.textContent = text;
+  if (sources && sources.length) {
+    const s = document.createElement('span'); s.className = 'src'; s.append('Quellen: ');
+    for (const q of sources) {
+      const a = document.createElement('a'); a.href = q.url; a.target = '_blank'; a.rel = 'noopener';
+      let host = q.url; try { host = new URL(q.url).hostname.replace(/^www\./, ''); } catch {}
+      a.textContent = host; a.title = q.title || q.url; s.append(a);
+    }
+    d.append(s);
+  }
+  $('log').appendChild(d); $('log').scrollTop = 1e9;
+}
+
+/* ================= Three.js Partikel ================= */
+// Grafik-Stufe (⚙ -> Leistung): hoch | normal | eco – bestimmt Partikelzahl, Bildrate und Auflösung
+const GFX = { high: { n: 14000, fps: 60, ratio: 2, aa: true }, normal: { n: 8000, fps: 60, ratio: 1.25, aa: true },
+              eco: { n: 4000, fps: 30, ratio: 1, aa: false } }[IS_REMOTE ? 'eco' : (cfg.GRAPHICS || 'normal')] || { n: 8000, fps: 60, ratio: 1.25, aa: true };
+const renderer = new THREE.WebGLRenderer({ antialias: GFX.aa, powerPreference: 'low-power' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, GFX.ratio));
+renderer.setSize(innerWidth, innerHeight);
+$('scene').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+const fitCamera = () => { camera.position.z = innerWidth < innerHeight ? 6 * Math.min(2.2, innerHeight / innerWidth) * 0.8 : 6; };
+fitCamera();
+addEventListener('resize', () => {
+  fitCamera();
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+const viewHalf = () => { const h = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z; return { h, w: h * camera.aspect }; };
+
+const N = GFX.n, BASE_R = 1.5;
+const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), dir = new Float32Array(N * 3);
+const col = new Float32Array(N * 3), shell = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const y = 1 - (i + 0.5) / N * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963229728653;
+  dir[i*3] = Math.cos(th) * r; dir[i*3+1] = y; dir[i*3+2] = Math.sin(th) * r;
+  shell[i] = 0.82 + Math.pow(Math.random(), 2) * 0.45;
+  const s = (Math.random() - 0.5) * 8;
+  pos[i*3] = dir[i*3] * s; pos[i*3+1] = dir[i*3+1] * s; pos[i*3+2] = dir[i*3+2] * s;
+  const b = 0.3 + Math.random() * 0.7; col[i*3] = col[i*3+1] = col[i*3+2] = b;
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+const sprite = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+})();
+const mat = new THREE.PointsMaterial({ size: 0.05, map: sprite, vertexColors: true, transparent: true,
+  depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(COLORS.idle) });
+scene.add(new THREE.Points(geo, mat));
+
+// Hand-Cursor
+const cursors = [0, 1].map(() => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending }));
+  scene.add(m); return m;
+});
+
+const orb = { cx: 0, cy: 0, r: BASE_R, tcx: 0, tcy: 0, tr: BASE_R };
+let level = 0, t = 0, last = performance.now(), lastHandAction = 0;
+
+/* ================= Audio ================= */
+let actx, outAnalyser, micAnalyser, currentAudio = null;
+const fbuf = new Uint8Array(128);
+function ensureAudio() {
+  if (!actx) {
+    actx = new AudioContext();
+    outAnalyser = actx.createAnalyser(); outAnalyser.fftSize = 256;
+    outAnalyser.connect(actx.destination);
+  }
+  if (actx.state === 'suspended') actx.resume();
+}
+/* Gewählte Geräte werden über ihren Namen gespeichert (Browser-IDs ändern sich je nach Port). */
+async function findDevice(kind, label) {
+  if (!label) return '';
+  const list = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  return list.find(d => d.kind === kind && d.label === label)?.deviceId || '';
+}
+let micStream = null, micStreamLabel = null, micSrc = null, micFilter = null, micMissingWarned = false;
+/* Mikrofon-Filter: Rausch-/Echounterdrückung und Pegelausgleich vom Browser (bei "normal"/"stark") */
+function micConstraints(id) {
+  const on = (cfg.NOISE_REDUCTION || 'normal') !== 'off';
+  const c = { noiseSuppression: on, echoCancellation: on, autoGainControl: on };
+  if (on && cfg.NOISE_REDUCTION === 'strong') c.voiceIsolation = true;      // neuere Edge-Versionen: nur Stimme
+  if (id) c.deviceId = { exact: id };
+  return c;
+}
+async function ensureMic() {
+  ensureAudio();
+  const want = cfg.MIC_DEVICE || '';
+  const live = micStream?.getAudioTracks()[0]?.readyState === 'live';
+  const sig = want + '|' + (cfg.NOISE_REDUCTION || 'normal');
+  if (live && micStreamLabel === sig) return micStream;
+  micStream?.getTracks().forEach(tr => tr.stop()); micSrc?.disconnect(); micFilter?.disconnect(); micStream = null;
+  try {
+    const id = await findDevice('audioinput', want);
+    if (want && !id && !micMissingWarned) { micMissingWarned = true; addMsg('error', `Mikrofon „${want}“ nicht gefunden – nutze das Windows-Standardmikrofon.`); }
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(id) });
+    micStreamLabel = sig;
+    if (!micAnalyser) { micAnalyser = actx.createAnalyser(); micAnalyser.fftSize = 256; }
+    micSrc = actx.createMediaStreamSource(micStream);
+    // Hochpass gegen Brummen, Trittschall und Tischklopfen (Stimme liegt darüber)
+    micFilter = actx.createBiquadFilter(); micFilter.type = 'highpass'; micFilter.frequency.value = 90;
+    micSrc.connect(micFilter); micFilter.connect(micAnalyser);
+    if (capNode) micFilter.connect(capNode);
+  } catch (e) { console.warn('Mikrofon', e); }
+  return micStream;
+}
+function readLevel() {
+  const an = speaking ? outAnalyser : listening ? micAnalyser : null;
+  if (speaking && currentAudio?.native) return nativeLevel(currentAudio);
+  if (speaking && !currentAudio) return 0.35 + 0.25 * Math.sin(t * 14);   // Browser-Stimme (kein Analyser)
+  if (!an) return 0;
+  an.getByteFrequencyData(fbuf);
+  let sum = 0; for (let i = 2; i < 60; i++) sum += fbuf[i];
+  return Math.min(1, sum / 58 / 255 * 2.2);
+}
+/* Nova spricht satzweise: der Server schickt jeden Satz einzeln, hier werden sie nacheinander abgespielt. */
+const audioQ = [];
+function queueSpeech(item) { audioQ.push(item); if (!speaking) playNext(); }
+function stopSpeaking() {
+  audioQ.length = 0;
+  if (currentAudio) { const a = currentAudio; currentAudio = null; a.pause(); }
+  speechSynthesis.cancel();
+  if (speaking) { speaking = false; afterSpeech(); }
+}
+function playNext() {
+  const it = audioQ.shift();
+  if (!it) { speaking = false; currentAudio = null; afterSpeech(); return; }
+  if (!speaking) { speaking = true; if (listening) stopListening(); setState('speaking'); }
+  it.b64 ? playAudioItem(it.b64) : speakItem(it.text);
+}
+function afterSpeech() {
+  if (pendingConfirm && confirmVoice) { setState('thinking', 'wartet auf ja/nein'); startListening(); return; }
+  if (busy) { setState('thinking'); return; }
+  setState('idle');
+  if (convoEnding) endConvo();
+  else if (convo && lastVoiceInput) {
+    convoSince = performance.now();
+    if (!alwaysOn) { setTimeout(() => { if (convo && !busy && !speaking && !listening) startListening(); }, 250); return; }
+  }
+  resumeIfAlways();
+}
+/* ---- Stimme direkt aus Nova.exe (eigener Eintrag im Lautstärkemixer, kein Knacken) + Lautstärkeregler ---- */
+let nativeVoice = false, voiceVol = 100, volTimer = null;
+function applyVolume(v, save) {
+  voiceVol = Math.max(0, Math.min(100, Math.round(v)));
+  $('volSlider').value = voiceVol; $('sVol').value = voiceVol; $('sVolVal').textContent = voiceVol + ' %';
+  $('volIcon').textContent = voiceVol === 0 ? '🔇' : voiceVol < 45 ? '🔉' : '🔊';
+  if (currentAudio && !currentAudio.native) currentAudio.volume = voiceVol / 100;
+  if (save) { clearTimeout(volTimer); volTimer = setTimeout(() => fetch('/voice/volume', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ volume: voiceVol }) }).catch(() => {}), nativeVoice ? 40 : 400); }
+}
+$('volSlider').oninput = e => applyVolume(+e.target.value, true);
+$('sVol').oninput = e => applyVolume(+e.target.value, true);
+if (!IS_REMOTE) fetch('/voice/info').then(r => r.json()).then(j => {
+  nativeVoice = !!j.native; applyVolume(j.volume ?? 100, false);
+  $('sVolHint').textContent = nativeVoice ? 'Nova spielt die Stimme selbst ab und erscheint im Windows-Lautstärkemixer als „Nova“.' : '';
+}).catch(() => applyVolume(100, false)); else applyVolume(100, false);
+async function playNative(b64, onDone) {
+  const r = await fetch('/voice/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: b64 }) }).then(r => r.json());
+  if (r.error) throw new Error(r.error);
+  const it = { native: true, t0: performance.now() + r.start * 1000, dur: r.dur, env: r.env, timer: 0,
+    pause() { clearTimeout(it.timer); fetch('/voice/stop', { method: 'POST' }).catch(() => {}); } };
+  it.timer = setTimeout(() => onDone && onDone(it), (r.start + r.dur) * 1000 + 40);
+  return it;
+}
+function nativeLevel(it) {
+  const i = Math.floor((performance.now() - it.t0) / 50);
+  return i < 0 || i >= it.env.length ? 0 : 0.15 + it.env[i] * 0.6;
+}
+function playAudioItem(b64) {
+  if (nativeVoice) {
+    const ph = { native: true, t0: 1e15, env: [], pause() {} };          // Platzhalter, bis Nova.exe antwortet
+    currentAudio = ph;
+    playNative(b64, it => { if (currentAudio !== it) return; currentAudio = null; playNext(); })
+      .then(it => { if (currentAudio === ph) currentAudio = it; else it.pause(); })   // inzwischen gestoppt -> verwerfen
+      .catch(e => { console.warn('Stimme direkt', e); if (currentAudio !== ph) return; nativeVoice = false; playAudioItem(b64); });
+    return;
+  }
+  ensureAudio();
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+  const a = new Audio(url);
+  a.volume = voiceVol / 100;
+  actx.createMediaElementSource(a).connect(outAnalyser);
+  currentAudio = a;
+  a.onended = () => { if (currentAudio !== a) return; currentAudio = null; URL.revokeObjectURL(url); playNext(); };
+  a.play().catch(() => a.onended());
+}
+function speakItem(text) {
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE';
+  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('de') && /natural|online/i.test(v.name))
+         || speechSynthesis.getVoices().find(v => v.lang.startsWith('de'));
+  if (v) u.voice = v;
+  currentAudio = null;
+  u.onend = u.onerror = () => { if (speaking) playNext(); };
+  speechSynthesis.speak(u);
+}
+
+/* ================= Spracherkennung ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+let starting = false;
+const useWhisper = () => (cfg.STT_ENGINE || 'whisper') === 'whisper' || !SR;
+
+/* ---- Eigene Spracherkennung: Aufnahme im Fenster, Erkennung mit Whisper in Nova ---- */
+let capNode = null, cap = null, sttId = 0;
+async function ensureCapture() {
+  if (capNode) return;
+  const code = `class NovaCap extends AudioWorkletProcessor {
+    constructor() { super(); this.buf = new Float32Array(2048); this.n = 0; }
+    process(inputs) {
+      const ch = inputs[0] && inputs[0][0];
+      if (ch) for (let i = 0; i < ch.length; i++) {
+        this.buf[this.n++] = ch[i];
+        if (this.n === this.buf.length) { this.port.postMessage(this.buf.slice(0)); this.n = 0; }
+      }
+      return true;
+    }
+  }
+  registerProcessor('nova-cap', NovaCap);`;
+  await actx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+  capNode = new AudioWorkletNode(actx, 'nova-cap');
+  capNode.port.onmessage = e => onFrame(e.data);
+  const mute = actx.createGain(); mute.gain.value = 0;       // stumm, aber verbunden, damit die Aufnahme läuft
+  capNode.connect(mute).connect(actx.destination);
+  (micFilter || micSrc)?.connect(capNode);
+}
+// mode 'listen' = normales Zuhören; 'monitor' = Mithören, während Nova arbeitet oder spricht
+// (nur für "Nova, stopp" und zum Unterbrechen)
+const newCap = (mode = 'listen') => ({ mode, t: 0, pre: [], preMs: 0, chunks: [], speech: false, loudMs: 0, silMs: 0,
+                                      speechMs: 0, noise: cap?.noise ?? 0.004 });
+const monitorIds = new Set();
+function updateMonitor() {
+  if (!useWhisper() || !capNode || !micStream) return;
+  const want = !listening && (busy || speaking);
+  if (want && !cap) cap = newCap('monitor');
+  else if (!want && cap && cap.mode === 'monitor') cap = null;
+}
+function bargeIn(c) {
+  // Du redest dazwischen: Nova verstummt, bricht ab und hört dir zu (das Gesagte bleibt erhalten)
+  stopSpeaking();
+  if (busy) wsSend({ type: 'stop' });
+  c.mode = 'listen'; listening = true; cap = c;
+  setState('listening', 'hört zu'); $('interim').textContent = '🎙 …';
+}
+function onFrame(buf) {
+  if (!cap || (cap.mode === 'listen' && !listening)) return;
+  const sr = actx.sampleRate, ms = buf.length / sr * 1000;
+  let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+  const rms = Math.sqrt(sum / buf.length);
+  const overVoice = cap.mode === 'monitor' && speaking;          // Novas eigene Stimme kann mitklingen
+  const nat = overVoice && currentAudio?.native;                 // direkt abgespielt: Browser-Echofilter kennt sie nicht
+  // "Hintergrund ignorieren": höhere Schwelle -> nur eine nahe, laute Stimme zählt (nicht TV/Leute im Raum)
+  const gate = { off: [0.012, 3], medium: [0.03, 4], strong: [0.06, 5.5] }[cfg.MIC_GATE || 'off'] || [0.012, 3];
+  const thr = overVoice ? Math.max(nat ? 0.08 : 0.045, gate[0] * 1.5, cap.noise * 4) : Math.max(gate[0], cap.noise * gate[1]);
+  cap.t += ms;
+  if (!cap.speech) {
+    cap.pre.push(buf); cap.preMs += ms;
+    while (cap.preMs > 450 && cap.pre.length > 1) { cap.preMs -= cap.pre[0].length / sr * 1000; cap.pre.shift(); }
+    if (rms <= thr) cap.noise = cap.noise * 0.95 + rms * 0.05;
+    cap.loudMs = rms > thr ? cap.loudMs + ms : 0;
+    if (cap.loudMs >= (overVoice ? (nat ? 500 : 350) : 120)) {
+      cap.speech = true; cap.chunks = cap.pre; cap.pre = [];
+      if (overVoice && cfg.BARGE_IN !== '0') { bargeIn(cap); return; }
+      if (cap.mode === 'listen') $('interim').textContent = '🎙 …';
+    }
+    else if (cap.mode === 'listen' && !pendingConfirm) {
+      if (convo && cap.t > convoTimeout()) endConvo();                      // eine Weile still -> Gespräch vorbei
+      else if (!alwaysOn && !convo && cap.t > 9000) { stopListening(); setState('idle'); }   // nichts gesagt
+    }
+    return;
+  }
+  cap.chunks.push(buf); cap.speechMs += ms;
+  cap.silMs = rms > thr * 0.6 ? 0 : cap.silMs + ms;
+  if (cap.silMs > 800 || cap.speechMs > 20000) finishUtterance();
+}
+function finishUtterance() {
+  const c = cap; if (!c || !c.speech) return;
+  const sr = actx.sampleRate;
+  let n = 0; for (const ch of c.chunks) n += ch.length;
+  const all = new Float32Array(n); let o = 0; for (const ch of c.chunks) { all.set(ch, o); o += ch.length; }
+  const ratio = sr / 16000, m = Math.floor(n / ratio), out = new Int16Array(m);
+  for (let i = 0; i < m; i++) {                               // auf 16 kHz herunterrechnen (Mittelwert = Tiefpass)
+    const a = Math.floor(i * ratio), b = Math.max(a + 1, Math.min(n, Math.floor((i + 1) * ratio)));
+    let v = 0; for (let j = a; j < b; j++) v += all[j];
+    out[i] = Math.max(-1, Math.min(1, v / (b - a))) * 32767;
+  }
+  const bytes = new Uint8Array(out.buffer); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  wsSend({ type: 'audio_in', data: btoa(bin), id: ++sttId });
+  if (c.mode === 'monitor') { monitorIds.add(sttId); cap = newCap('monitor'); return; }   // nur auf "stopp" prüfen
+  $('interim').textContent = '…';
+  if (alwaysOn && !pendingConfirm) cap = newCap();             // im Codewort-Modus weiter zuhören
+  else { cap = null; listening = false; setState('thinking', 'erkenne sprache'); }
+}
+function onTranscript(m) {
+  if (monitorIds.delete(m.id)) {                               // beim Mithören gehört
+    if (m.text && isStopPhrase(m.text)) { stopAll(); addMsg('tool', '⏹ gestoppt'); }
+    return;
+  }
+  $('interim').textContent = '';
+  if (m.error) { addMsg('error', m.error); if (!busy) setState('idle'); return; }
+  if (m.text) { handleFinal(m.text); return; }
+  if (!alwaysOn && !busy && !listening) { addMsg('tool', 'nichts verstanden'); setState('idle'); }
+}
+async function startListeningWhisper() {
+  if (listening || starting) return;
+  if (speaking) stopSpeaking();
+  starting = true;
+  try {
+    const stream = await ensureMic();
+    if (!stream) { addMsg('error', 'Kein Mikrofon gefunden oder Zugriff verweigert – über ⚙ ein Mikrofon wählen.'); return; }
+    await ensureCapture();
+  } catch (e) { addMsg('error', 'Aufnahme konnte nicht starten: ' + e.message); return; }
+  finally { starting = false; }
+  if (listening) return;
+  cap = newCap(); listening = true;
+  setState('listening', listenLabel());
+}
+async function startListening() {
+  if (useWhisper()) return startListeningWhisper();
+  if (!SR) { addMsg('error', 'Spracherkennung wird von diesem Browser nicht unterstützt – bitte Edge oder Chrome nutzen.'); return; }
+  if (listening || starting) return;
+  if (speaking) stopSpeaking();
+  starting = true;
+  const stream = await ensureMic();
+  starting = false;
+  if (listening) return;
+  // Neuere Edge-/Chrome-Versionen können die Spracherkennung an ein bestimmtes Mikrofon hängen;
+  // ältere ignorieren das und nehmen das Windows-Standardmikrofon.
+  const track = cfg.MIC_DEVICE ? stream?.getAudioTracks()[0] : null;
+  rec = new SR(); rec.lang = 'de-DE'; rec.interimResults = true; rec.continuous = false;
+  rec.onresult = e => {
+    let fin = '', interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else interim += r[0].transcript;
+    }
+    $('interim').textContent = interim || fin;
+    if (fin) handleFinal(fin);
+  };
+  rec.onerror = e => { if (e.error === 'not-allowed') addMsg('error', 'Mikrofon-Zugriff verweigert.'); };
+  rec.onend = () => {
+    listening = false; $('interim').textContent = '';
+    if (state === 'listening') setState('idle');
+    if (convo && !busy && !speaking) {                 // Edge-Erkennung: Gespräch fortsetzen oder beenden
+      if (performance.now() - convoSince > convoTimeout()) endConvo();
+      else if (!alwaysOn) setTimeout(() => { if (convo && !busy && !speaking && !listening) startListening(); }, 250);
+    }
+    resumeIfAlways();
+  };
+  try { track ? rec.start(track) : rec.start(); listening = true; setState('listening', listenLabel()); } catch {}
+}
+function stopListening() {
+  if (rec && listening) { try { rec.abort(); } catch {} }
+  cap = null; listening = false; if (useWhisper()) $('interim').textContent = '';
+}
+function toggleListening() {
+  if (listening && useWhisper() && cap?.speech) { finishUtterance(); if (alwaysOn) stopListening(); return; }   // fertig gesprochen
+  listening ? stopListening() : startListening();
+}
+function resumeIfAlways() { if (alwaysOn && !busy && !speaking && !listening) setTimeout(() => { if (!listening && !busy && !speaking) startListening(); }, 350); }
+/* ---- Gesprächsmodus: einmal "Nova" (oder Mikro) – danach einfach hin und her reden ---- */
+let convo = false, convoEnding = false, convoSince = 0, lastVoiceInput = false;
+const convoOn = () => cfg.CONVO_MODE !== '0';
+const convoTimeout = () => Math.max(3, parseFloat(String(cfg.CONVO_TIMEOUT || '8').replace(',', '.')) || 8) * 1000;
+const isGoodbye = t => /\b(tschüss|tschüs|tschau|ciao|bis (später|dann|morgen|bald|gleich)|gute nacht|das war'?s|das wars|danke,? das (reicht|wars|war'?s)|schluss für heute|wir hören uns|mach'?s gut)\b/i.test(t);
+function startConvo() {
+  if (!convoOn()) return;
+  if (!convo) { convo = true; convoEnding = false; }
+  convoSince = performance.now();
+  $('micBtn').classList.add('convo');
+}
+function endConvo(silent) {
+  if (!convo) return;
+  convo = false; convoEnding = false;
+  $('micBtn').classList.remove('convo');
+  if (!silent) addMsg('tool', alwaysOn ? `Gespräch beendet – sagen Sie „${NAME}“, wenn Sie wieder etwas brauchen` : 'Gespräch beendet');
+  if (listening && !alwaysOn) { stopListening(); setState('idle'); }
+  else if (listening) setState('listening', listenLabel());
+}
+const listenLabel = () => pendingConfirm ? 'ja oder nein?' : convo ? 'ich höre – sprechen Sie einfach' : (alwaysOn ? `„${NAME}“ sagen…` : 'hört zu');
+const isStopPhrase = t => /^\W*(hey\W+)?(nova\W+)?(stopp?|halt|hör (sofort |mal )?auf|aufhören|abbrechen|ruhe|sei (mal )?still|schluss|stop it|genug)\W*(nova)?\W*$/i.test(t);
+function parseYesNo(t) {
+  const s = t.toLowerCase().replace(/^\W*(nova\W+)?/, '');
+  if (/^(ja|jo|jep|jap|jawohl|klar|okay|ok|mach( das| es| ruhig)?|ja,? bitte|sicher|genau|los|unbedingt|gerne?|bestätigt|tu es|yes)\b/.test(s)) return true;
+  if (/\b(nein|nö|nee|ne|abbrechen|lieber nicht|nicht|stopp?|auf keinen fall|no)\b/.test(s)) return false;
+  return null;
+}
+function handleFinal(text) {
+  text = text.trim(); if (!text) return;
+  if (isStopPhrase(text)) { stopAll(); addMsg('tool', '⏹ gestoppt'); return; }      // Not-Aus
+  if (pendingConfirm) {                                        // Antwort auf "Soll ich wirklich…?"
+    const yes = parseYesNo(text);
+    addMsg('user', text);
+    if (yes === null) { ding(); setTimeout(() => startListening(), 300); return; }
+    answerConfirm(yes); return;
+  }
+  const wake = findWake(text);
+  if (alwaysOn && !convo) {
+    if (!wake) { heard(text); return; }        // Codewort fehlt -> ignorieren (aber zeigen, was gehört wurde)
+    text = wake.rest;
+    startConvo();                              // ab jetzt ohne Codewort weiterreden
+    if (!text) { ding(); setState('listening', listenLabel()); return; }   // nur Name gesagt -> "ich hör zu"
+  } else {
+    if (wake && wake.at === 0) text = wake.rest || text;
+    startConvo();
+  }
+  if (convo && isGoodbye(text)) convoEnding = true;   // Nova verabschiedet sich noch, dann Ende
+  lastVoiceInput = true;
+  sendUser(text);
+}
+/* ---- Codewort tolerant erkennen: die Spracherkennung schreibt "Nova" oft als "Noah", "Nowa", "No va" … ---- */
+const fold = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function lev(a, b) {
+  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+const WAKE_VARIANTS = { nova: ['noah', 'nowa', 'nofa', 'novah', 'nava', 'novo', 'nove', 'nover', 'nuova', 'nowah', 'novaa', 'mova', 'bova'] };
+function isWake(tok) {
+  const key = fold(NAME).replace(/[^a-z0-9]/g, '');
+  if (!tok || !key) return false;
+  if (tok === key || (WAKE_VARIANTS[key] || []).includes(tok)) return true;
+  return key.length >= 4 && tok.length >= 3 && lev(tok, key) <= 1;
+}
+function findWake(text) {
+  // Wörter mit Position; geprüft werden die ersten 5 Wörter (auch zwei zusammen: "No va")
+  const words = [...fold(text).matchAll(/[a-z0-9]+/g)].map(m => ({ w: m[0], end: m.index + m[0].length }));
+  for (let i = 0; i < Math.min(5, words.length); i++) {
+    const two = i + 1 < words.length ? words[i].w + words[i + 1].w : '';
+    let end = null;
+    if (isWake(words[i].w)) end = words[i].end;
+    else if (two && isWake(two)) end = words[i + 1].end;
+    if (end !== null) return { at: i, rest: text.slice(end).replace(/^[\s,.!?:;-]+/, '').trim() };
+  }
+  return null;
+}
+function heard(text) {                        // blass anzeigen, was ohne Codewort gehört wurde (verschwindet wieder)
+  const d = document.createElement('div'); d.className = 'msg tool'; d.style.opacity = '.35';
+  d.textContent = `👂 gehört: „${text}“ – kein „${NAME}“ erkannt`;
+  $('log').appendChild(d); $('log').scrollTop = 1e9;
+  setTimeout(() => d.remove(), 7000);
+}
+function ding() {
+  ensureAudio(); const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = 880; g.gain.setValueAtTime(0.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.25);
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.25);
+}
+
+/* ================= WebSocket ================= */
+let ws, updating = false;
+function connect() {
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => {
+    if (updating) { location.reload(); return; }
+    setState('idle');
+    // Codewort ist am PC standardmäßig dauerhaft an (auf dem Handy: Mikro-Knopf, spart Akku)
+    if (cfg.WAKE_WORD !== '0' && !alwaysOn && !IS_REMOTE) setWake(true, true);
+  };
+  ws.onclose = () => { setState('error', 'verbindung getrennt'); setTimeout(connect, 2000); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    switch (m.type) {
+      case 'status': if (busy) setState('thinking', m.text); break;
+      case 'tool': addMsg('tool', '⚙ ' + m.text); setState('thinking', 'arbeitet'); break;
+      case 'reply': addMsg('bot', m.text, m.sources); if (!m.partial) reportCaption(m.text); break;
+      case 'greeting_question':                // Begrüßung war eine Frage -> Antwort ohne "Nova" möglich
+        if (convoOn() && (useWhisper() || SR)) { startConvo(); lastVoiceInput = true; if (!speaking && !busy) afterSpeech(); }
+        break;
+      case 'hotkey': if (m.action === 'listen') { ensureAudio(); toggleListening(); } break;
+      case 'details': showDetails(m); break;
+      case 'reminder': addMsg('reminder', '⏰ ' + m.text); ding(); break;
+      case 'model': $('model').textContent = m.label || ''; $('model').style.display = m.label ? 'block' : 'none'; break;
+      case 'audio': queueSpeech({ b64: m.data }); break;
+      case 'noaudio': queueSpeech({ text: m.text }); break;
+      case 'done': busy = false; if (!speaking) afterSpeech(); break;
+      case 'confirm': showConfirm(m); break;
+      case 'transcript': onTranscript(m); break;
+      case 'stt_status': addMsg('tool', '⚙ ' + m.text); if (!busy) setState('thinking', 'lädt spracherkennung'); break;
+      case 'stopped': busy = false; if (!speaking) setState('idle'); break;
+      case 'error': busy = false; addMsg('error', m.text); setState('error'); setTimeout(() => { setState('idle'); resumeIfAlways(); }, 2000); break;
+    }
+  };
+}
+connect();
+function wsSend(obj) {
+  if (ws && ws.readyState === 1) { ws.send(JSON.stringify(obj)); return true; }
+  addMsg('error', 'Keine Verbindung zu Nova – einen Moment, ich verbinde neu…'); return false;
+}
+function stopAll() {
+  endConvo(true);
+  const wasConfirm = pendingConfirm;
+  if (pendingConfirm) { pendingConfirm = null; $('confirm').style.display = 'none'; }
+  stopSpeaking();
+  if (busy || wasConfirm) wsSend({ type: 'stop' });
+  if (listening) stopListening();
+  setState(busy ? 'thinking' : 'idle');
+}
+function sendUser(text) {
+  if (!text.trim()) return;
+  if (!ws || ws.readyState !== 1) { addMsg('error', 'Keine Verbindung zu Nova – einen Moment, ich verbinde neu…'); return; }
+  ensureAudio(); stopListening();
+  addMsg('user', text); busy = true; setState('thinking');
+  ws.send(JSON.stringify({ type: 'user', text }));
+}
+let pendingConfirm = null, confirmVoice = false;
+function showConfirm(m) {
+  pendingConfirm = m.id; confirmVoice = !!m.voice && (useWhisper() || !!SR);
+  $('cTitle').textContent = m.title; $('cDetail').textContent = m.detail;
+  $('confirm').style.display = 'flex';
+  reportCaption(m.title);
+  if (listening) setState('listening', listenLabel());
+  if (!confirmVoice) ding();
+  else if (!speaking) afterSpeech();                          // Frage schon gesprochen -> gleich zuhören
+}
+function answerConfirm(ok) {
+  if (!pendingConfirm) return;
+  wsSend({ type: 'confirm_reply', id: pendingConfirm, ok });
+  pendingConfirm = null; $('confirm').style.display = 'none';
+  if (listening) stopListening();
+  setState(busy ? 'thinking' : 'idle');
+}
+function showDetails(m) {
+  $('dTitle').textContent = m.title || 'Details'; $('dText').textContent = m.text || '';
+  $('dLinks').innerHTML = '';
+  (m.links || []).forEach(u => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.textContent = u;
+                                 $('dLinks').append(a, document.createElement('br')); });
+  $('details').style.display = 'flex';
+}
+$('dClose').onclick = () => $('details').style.display = 'none';
+$('dCopy').onclick = async () => {
+  const text = $('dTitle').textContent + '\n\n' + $('dText').textContent + '\n\n' +
+    [...$('dLinks').querySelectorAll('a')].map(a => a.href).join('\n');
+  try { await navigator.clipboard.writeText(text); $('dCopy').textContent = 'Kopiert ✓'; }
+  catch { $('dCopy').textContent = 'Kopieren ging nicht'; }
+  setTimeout(() => $('dCopy').textContent = 'In die Zwischenablage', 1500);
+};
+$('yes').onclick = () => answerConfirm(true);
+$('no').onclick = () => answerConfirm(false);
+
+/* ================= Bedienung ================= */
+$('ovBtn').onclick = () => fetch('/overlay', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ on: true }) }).then(r => r.json()).then(r => { if (!r.ok) addMsg('error', r.error); });
+if (cfg.overlayAvailable && !IS_REMOTE) $('ovBtn').style.display = '';
+
+/* ---- Handy-App (Heimnetz-Kopplung) ---- */
+function showPhone(r) {
+  const on = r.enabled;
+  $('phoneOn').style.display = on ? 'none' : ''; $('phoneOff').style.display = on ? '' : 'none';
+  $('phoneNew').style.display = on ? '' : 'none'; $('phoneShare').checked = r.share_key !== false;
+  $('phoneRelay').checked = on ? !!r.relay : true;
+  let info = '';
+  if (IS_REMOTE) info = 'Koppeln geht nur direkt am PC.';
+  else if (r.error) info = '⚠ ' + r.error;
+  else if (on && !r.ip) info = '⚠ Der PC scheint in keinem Netzwerk zu sein.';
+  else if (on) info = `✓ Bereit im Heimnetz (${r.lan_url})` + (r.last_seen && Date.now() / 1000 - r.last_seen < 120 ? ' – Handy war gerade verbunden.' : '.')
+    + (r.relay ? ` · Fernverbindung: ${r.relay_status}` : '') + (r.app_url ? '' : ' (App-Adresse unbekannt)');
+  else info = 'Noch nicht gekoppelt.';
+  $('phoneInfo').textContent = info;
+  const url = r.pair_url || r.local_url;
+  window._pairUrl = url;
+  if (r.apk_url && !IS_REMOTE) {
+    try { const q = qrcode(0, 'M'); q.addData(r.apk_url); q.make(); $('qr3').innerHTML = q.createSvgTag(3, 0); } catch {}
+    $('apkBox').style.display = 'flex';
+  } else $('apkBox').style.display = 'none';
+  if (on && url && !IS_REMOTE) {
+    $('phoneQr').style.display = 'flex';
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr2').innerHTML = q.createSvgTag(4, 0); } catch {}
+  } else $('phoneQr').style.display = 'none';
+}
+function loadPhone() { fetch('/handy/status').then(r => r.json()).then(showPhone).catch(() => {}); }
+const phoneEnable = body => fetch('/handy/enable', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  .then(r => r.json()).then(showPhone).catch(e => showPhone({ error: String(e) }));
+const phoneOpts = () => ({ share_key: $('phoneShare').checked, relay: $('phoneRelay').checked });
+$('phoneOn').onclick = () => { $('phoneInfo').textContent = 'Richte ein …'; phoneEnable(phoneOpts()); };
+$('phoneNew').onclick = () => { if (confirm('Neu koppeln? Bereits gekoppelte Handys müssen den neuen QR-Code scannen.')) phoneEnable({ new_token: true, ...phoneOpts() }); };
+$('phoneShare').onchange = $('phoneRelay').onchange = () => {
+  if ($('phoneOff').style.display === 'none') return;
+  phoneEnable(phoneOpts()).then(() => { if ($('phoneRelay').checked) $('phoneInfo').textContent += ' – Bitte den QR-Code auf dem Handy neu scannen.'; });
+};
+$('phoneCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(window._pairUrl || ''); $('phoneCopy').textContent = '✓ kopiert'; }
+  catch { prompt('Kopplungslink:', window._pairUrl || ''); }
+  setTimeout(() => { $('phoneCopy').textContent = 'Kopplungslink kopieren'; }, 2000);
+};
+$('phoneOff').onclick = async () => { await fetch('/handy/disable', { method: 'POST' }); loadPhone(); };
+
+/* ---- Stimme (Einstellungen) ---- */
+function showTtsEngine() {
+  const e = $('sTtsEngine').value;
+  $('ttsGemini').style.display = e === 'gemini' ? '' : 'none';
+  $('ttsEleven').style.display = e === 'elevenlabs' ? 'flex' : 'none';
+  $('ttsEdge').style.display = e === 'edge' ? '' : 'none';
+}
+$('sTtsEngine').onchange = showTtsEngine;
+$('ttsTest').onclick = async () => {
+  $('ttsInfo').textContent = 'Erzeuge Hörprobe …';
+  try {
+    const r = await fetch('/tts/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      engine: $('sTtsEngine').value, voice: $('sVoice').value, gemini_voice: $('sGemVoice').value, eleven_voice: $('sElevenVoice').value,
+      gemini_key: $('sGemTtsKey').value.trim() || $('sGeminiKey').value.trim() }) }).then(r => r.json());
+    $('ttsInfo').textContent = r.fallback ? '⚠ ' + r.error + ' (Zu hören ist die Microsoft-Ersatzstimme.)' : ($('sTtsEngine').value === 'gemini' ? '✓ Gemini-Stimme funktioniert' + ($('sGemTtsKey').value.trim() ? ' – jetzt noch speichern.' : '.') : '');
+    $('ttsInfo').title = r.detail || '';
+    if (nativeVoice) await playNative(r.audio).catch(() => { const a = new Audio('data:audio/mpeg;base64,' + r.audio); a.volume = voiceVol / 100; a.play(); });
+    else { const a = new Audio('data:audio/mpeg;base64,' + r.audio); a.volume = voiceVol / 100; a.play(); }
+  } catch (e) { $('ttsInfo').textContent = String(e); }
+};
+
+/* ---- Google (Einstellungen) ---- */
+function showGoogle(g) {
+  $('gClientId').value = g.clientId || ''; $('gSecret').value = ''; $('gSecret').placeholder = g.hasSecret ? 'Clientschlüssel (gespeichert)' : 'Clientschlüssel';
+  $('gDisconnect').style.display = g.connected ? '' : 'none';
+  $('gTest').style.display = g.connected ? '' : 'none';
+  $('gScriptUrl').value = g.scriptUrl || '';
+  $('gConnect').textContent = g.mode === 'oauth' ? 'Neu verbinden' : 'Mit Google verbinden';
+  $('googleInfo').textContent = g.connected ? `✓ Verbunden${g.mode === 'script' ? ' über Ihr Apps-Script' : ' mit ' + (g.email || 'Ihrem Google-Konto')} – Nova kann Kalender, Gmail, Aufgaben, Drive, Kontakte und YouTube nutzen (auch über die Handy-App).`
+    : g.configured ? 'Noch nicht verbunden – „Mit Google verbinden“ klicken.' : 'Noch nicht eingerichtet – am einfachsten über „Einfach einrichten“ unten.';
+  $('gScriptHelp').open = !g.connected && !g.configured;
+  $('gAdv').open = g.mode === 'oauth' || (!g.connected && g.configured);
+}
+function loadGoogle() { if (IS_REMOTE) { $('googleBox').style.display = 'none'; return; } fetch('/google/status').then(r => r.json()).then(showGoogle).catch(() => {}); }
+$('gConnect').onclick = async () => {
+  const st = await fetch('/google/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientId: $('gClientId').value.trim(), secret: $('gSecret').value.trim() }) }).then(r => r.json());
+  showGoogle(st);
+  const r = await fetch('/google/connect', { method: 'POST' }).then(r => r.json());
+  if (r.error) { $('googleInfo').textContent = '⚠ ' + r.error; return; }
+  $('googleInfo').textContent = 'Der Browser öffnet sich – dort anmelden und erlauben. Danach hier „Neu laden“ bzw. Einstellungen neu öffnen.';
+  const t0 = Date.now(), iv = setInterval(async () => {                 // warten, bis die Anmeldung durch ist
+    const g = await fetch('/google/status').then(r => r.json()).catch(() => ({}));
+    if (g.connected || Date.now() - t0 > 300000) { clearInterval(iv); if (g.connected) showGoogle(g); }
+  }, 2500);
+};
+$('gCopy').onclick = async (ev) => {
+  ev.preventDefault();
+  const code = await fetch('/google/script').then(r => r.text());
+  try { await navigator.clipboard.writeText(code); $('gCopy').textContent = '✓ Kopiert'; }
+  catch (e) { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select();
+    document.execCommand('copy'); t.remove(); $('gCopy').textContent = '✓ Kopiert'; }
+  setTimeout(() => $('gCopy').textContent = 'Nova-Skript kopieren', 3000);
+};
+async function googleTest() {
+  $('googleInfo').textContent = 'Teste die Verbindung zu Google …';
+  const r = await fetch('/google/test', { method: 'POST' }).then(r => r.json()).catch(e => ({ ok: false, text: String(e) }));
+  const g = await fetch('/google/status').then(r => r.json()); showGoogle(g);
+  $('googleInfo').textContent = (r.ok ? '✓ Funktioniert! Heute im Kalender: ' : '⚠ ') + r.text;
+}
+$('gScriptSave').onclick = async () => {
+  const r = await fetch('/google/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scriptUrl: $('gScriptUrl').value.trim() }) }).then(r => r.json());
+  if (r.error) { $('googleInfo').textContent = '⚠ ' + r.error; return; }
+  showGoogle(r); if (r.connected) googleTest();
+};
+$('gTest').onclick = googleTest;
+$('gDisconnect').onclick = async () => { if (confirm('Verbindung zu Google trennen?')) showGoogle(await fetch('/google/disconnect', { method: 'POST' }).then(r => r.json())); };
+
+/* ---- Handy per ADB ---- */
+function showAdb(a) {
+  if (!a) return;
+  const d = a.device || {};
+  const parts = [];
+  if (a.error) parts.push('⚠ ' + a.error);
+  else if (!a.adb) parts.push('○ Noch nicht eingerichtet – Anleitung unten aufklappen.');
+  else if (!a.connected) parts.push('○ Kein Handy verbunden (WLAN-Debugging am Handy an? Selbes WLAN?) – „Verbinden“ drücken.');
+  else {
+    parts.push(`✓ Verbunden: ${d.model || d.serial}${a.android ? ' (Android ' + a.android + ')' : ''}`);
+    parts.push(a.app === false ? '✗ Nova-App fehlt auf dem Handy' : a.rights ? '✓ Nova-App hat alle ADB-Rechte' : '○ Rechte noch nicht übertragen');
+  }
+  $('adbInfo').textContent = parts.join(' · ');
+  if (a.connected) $('adbHelp').open = false;
+}
+function loadAdb() { if (IS_REMOTE) { $('adbBox').style.display = 'none'; return; } fetch('/adb/status').then(r => r.json()).then(showAdb).catch(() => {}); }
+const adbPost = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).then(r => r.json());
+$('adbPair').onclick = async () => {
+  $('adbInfo').textContent = 'Kopple … (beim ersten Mal lädt Nova die Android-Werkzeuge, kann eine Minute dauern)';
+  const r = await adbPost('/adb/pair', { addr: $('adbAddr').value.trim(), code: $('adbCode').value.trim() }).catch(e => ({ text: String(e) }));
+  showAdb(r.status); $('adbInfo').textContent = (r.ok ? '✓ ' : '⚠ ') + r.text + ' · ' + $('adbInfo').textContent;
+};
+$('adbConnect').onclick = async () => {
+  $('adbInfo').textContent = 'Suche das Handy …';
+  showAdb(await adbPost('/adb/connect', { addr: '' }).catch(e => ({ error: String(e) })));
+};
+$('adbGrant').onclick = async () => {
+  $('adbInfo').textContent = 'Übertrage Rechte …';
+  const r = await adbPost('/adb/grant').catch(e => ({ text: String(e) }));
+  showAdb(r.status); $('adbInfo').innerText = (r.ok ? '' : '⚠ ') + r.text;
+};
+
+/* ---- Smart Home ---- */
+const shOpen = new Set();
+const shEsc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function showSmart(list, msg) {
+  if (!list) return;
+  const box = $('shList');
+  box.querySelectorAll('details').forEach(d => d.open ? shOpen.add(d.dataset.id) : shOpen.delete(d.dataset.id));
+  box.innerHTML = list.map(p => {
+    const state = p.connected ? (p.error ? '⚠' : '✓') : '○';
+    const count = p.connected && p.count != null && !p.error ? ` · ${p.count} Geräte` : '';
+    const fields = p.fields.map(f => `<input data-k="${f.key}" ${f.secret ? 'type="password"' : ''} value="${shEsc(f.value)}"
+        placeholder="${shEsc(f.label + (f.secret && f.set ? ' (gespeichert)' : ' – ' + f.placeholder))}" style="flex:1;min-width:170px">`).join('');
+    const btns = p.buttons.map(b => `<button class="small" data-act="${b}">${b === 'suchen' ? 'Suchen' : 'Koppeln'}</button>`).join('');
+    const note = (msg && msg.id === p.id ? msg.text : '') || p.info || (p.error ? '⚠ ' + p.error : '');
+    return `<details data-id="${p.id}" style="margin:3px 0" ${shOpen.has(p.id) ? 'open' : ''}>
+      <summary style="cursor:pointer">${state} <b>${shEsc(p.name)}</b>${count} <span style="opacity:.6">– ${shEsc(p.brands)}</span></summary>
+      <div style="margin:4px 0 4px 14px">
+        <div style="opacity:.8">${shEsc(p.help)}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px">${fields}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${btns}<button class="small" data-act="save">Speichern &amp; testen</button>
+          ${p.connected ? '<button class="small" data-act="disconnect">Trennen</button>' : ''}</div>
+        <div class="shNote" style="margin-top:2px">${shEsc(note)}</div>
+      </div></details>`;
+  }).join('');
+}
+function loadSmart() { if (IS_REMOTE) { $('shBox').style.display = 'none'; return; } fetch('/smarthome/status').then(r => r.json()).then(r => showSmart(r.providers)).catch(() => {}); }
+let shPoll = null;
+$('shList').onclick = async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const det = b.closest('details'), id = det.dataset.id, act = b.dataset.act;
+  const note = det.querySelector('.shNote');
+  const values = {}; det.querySelectorAll('input[data-k]').forEach(i => values[i.dataset.k] = i.value.trim());
+  note.textContent = act === 'suchen' ? 'Suche im Heimnetz …' : act === 'koppeln' ? 'Kopple …' : 'Einen Moment …';
+  let r;
+  try {
+    if (act === 'disconnect') { if (!confirm('Verbindung trennen und Zugangsdaten löschen?')) { note.textContent = ''; return; }
+      r = await adbPost('/smarthome/disconnect', { id }); }
+    else if (act === 'save') r = await adbPost('/smarthome/save', { id, values });
+    else { await adbPost('/smarthome/save', { id, values }); r = await adbPost('/smarthome/action', { id, what: act }); }
+  } catch (err) { note.textContent = '⚠ ' + err; return; }
+  shOpen.add(id);
+  showSmart(r.providers, r.text ? { id, text: (r.ok === false ? '⚠ ' : r.ok ? '✓ ' : '') + r.text } : null);
+  if (act === 'koppeln' && r.ok) {                       // Home Connect / IKEA: auf die Bestätigung warten
+    clearInterval(shPoll); let n = 0;
+    shPoll = setInterval(async () => {
+      const s = await fetch('/smarthome/status').then(x => x.json()).catch(() => null);
+      const p = s && s.providers.find(x => x.id === id);
+      if (p && (p.connected || ++n > 60)) { clearInterval(shPoll); showSmart(s.providers, p.connected ? { id, text: '✓ Gekoppelt!' } : null); }
+    }, 3000);
+  }
+};
+$('shDevices').onclick = async () => {
+  const el = $('shDevList'); el.style.display = 'block'; el.textContent = 'Lade Geräte …';
+  const r = await fetch('/smarthome/devices').then(x => x.json()).catch(e => ({ devices: [], errors: [String(e)] }));
+  const typ = { licht: '💡', steckdose: '🔌', schalter: '⏻', thermostat: '🌡', rollladen: '🪟', schloss: '🔒', sensor: '📟', szene: '🎬', geraet: '☕', medien: '🔊' };
+  el.textContent = (r.devices.length ? r.devices.map(d => `${typ[d.typ] || '•'} ${d.name}${d.raum ? ' (' + d.raum + ')' : ''}${d.an == null ? '' : d.an ? ' – an' : ' – aus'}${d.info ? ', ' + d.info : ''}${d.erreichbar ? '' : ' – nicht erreichbar'}`).join('\n')
+    : 'Noch keine Geräte – zuerst oben eine Marke verbinden.') + (r.errors.length ? '\n⚠ ' + r.errors.join('\n⚠ ') : '');
+  loadSmart();
+};
+
+/* ---- Anrufe (Einstellungen) ---- */
+function showCalls(c) {
+  $('callOn').checked = !!c.enabled; $('twSid').value = c.sid || ''; $('twFrom').value = c.from || ''; $('callNumber').value = c.number || '';
+  $('twToken').value = ''; $('twToken').placeholder = c.hasToken ? 'Auth Token (gespeichert)' : 'Twilio Auth Token';
+  $('twVoice').value = c.voice || 'Polly.Daniel-Neural'; $('callRing').value = ['30', '45', '60'].includes(String(c.ring)) ? String(c.ring) : '45';
+  const parts = [c.relay ? '✓ Handy-App erreichbar über die Fernverbindung' : '✗ Keine Fernverbindung – oben bei „Handy-App“ koppeln (mit Haken „aus anderen Netzen“)',
+                 c.twilio ? '✓ Telefonanruf eingerichtet' : '○ Telefonanruf nicht eingerichtet (optional)'];
+  if (c.last) parts.push('Letzter Anruf: ' + c.last.result);
+  $('callInfo').textContent = parts.join(' · ');
+}
+function loadCalls() { if (IS_REMOTE) { $('callBox').style.display = 'none'; return; } fetch('/calls/status').then(r => r.json()).then(showCalls).catch(() => {}); }
+const callPost = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+$('callSave').onclick = async () => {
+  showCalls(await callPost('/calls/settings', { enabled: $('callOn').checked, sid: $('twSid').value.trim(), token: $('twToken').value.trim(),
+    from: $('twFrom').value.trim(), number: $('callNumber').value.trim(), voice: $('twVoice').value, ring: +$('callRing').value }));
+  $('callInfo').textContent = '✓ Gespeichert. ' + $('callInfo').textContent;
+};
+$('callOn').onchange = () => $('callSave').onclick();
+for (const [id, mode, label] of [['callTestApp', 'app', 'Die Nova-App klingelt jetzt …'], ['callTestPhone', 'phone', 'Telefonanruf wird gestartet …']]) {
+  $(id).onclick = async () => {
+    $('callInfo').textContent = label;
+    try { const r = await callPost('/calls/test', { mode }); $('callInfo').textContent = r.result; } catch (e) { $('callInfo').textContent = String(e); }
+  };
+}
+
+/* ---- Handy-Zugriff (Einstellungen) ---- */
+function showRemote(r) {
+  const on = r.enabled;
+  $('remoteOn').style.display = on ? 'none' : ''; $('remoteOff').style.display = on ? '' : 'none';
+  $('remotePin').style.display = on ? '' : 'none';
+  const ts = r.tailscale || {};
+  let info = '';
+  if (!r.local) info = 'Sie sind gerade vom Handy aus verbunden.';
+  else if (!ts.installed) info = 'Zuerst <a href="https://tailscale.com/download/windows" target="_blank">Tailscale für Windows installieren ↗</a> und anmelden – dann hier aktivieren.';
+  else if (!ts.running) info = 'Tailscale ist installiert, aber nicht angemeldet. Bitte die Tailscale-App öffnen und anmelden.';
+  else if (on) info = '✓ Handy-Zugriff ist aktiv' + (r.devices ? ` – ${r.devices} Gerät(e) angemeldet.` : '.');
+  else info = 'Tailscale ist bereit. Mit „Aktivieren“ ist Nova auf Ihren eigenen Geräten erreichbar – auch unterwegs.';
+  if (r.error) info = r.error + (r.link ? ` <a href="${r.link}" target="_blank">Hier freischalten ↗</a>` : '');
+  $('remoteInfo').innerHTML = info;
+  const url = r.url || ts.url;
+  if (on && url && r.local) {
+    $('remoteQr').style.display = 'flex'; $('remoteUrl').textContent = url; $('remotePinText').textContent = r.pin || '';
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag(4, 0); } catch {}
+  } else $('remoteQr').style.display = 'none';
+}
+function loadRemote() { fetch('/remote/status').then(r => r.json()).then(showRemote).catch(() => {}); }
+$('remoteOn').onclick = async () => {
+  $('remoteInfo').textContent = 'Richte Tailscale ein … (bis zu 30 Sekunden)';
+  const r = await fetch('/remote/enable', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ on: true }) }).then(r => r.json()).catch(e => ({ ok: false, error: String(e) }));
+  const st = await fetch('/remote/status').then(r => r.json()).catch(() => ({}));
+  showRemote({ ...st, ...r, local: true });
+};
+$('remoteOff').onclick = async () => {
+  await fetch('/remote/enable', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: false }) });
+  loadRemote();
+};
+$('remotePin').onclick = async () => {
+  if (!confirm('Neue PIN erzeugen? Alle Handys müssen sich danach neu anmelden.')) return;
+  await fetch('/remote/newpin', { method: 'POST' }); loadRemote();
+};
+$('micBtn').onclick = () => { ensureAudio(); if (convo && listening && !cap?.speech) { endConvo(); return; } toggleListening(); };
+function setWake(on, silent) {
+  alwaysOn = on; $('alwaysBtn').classList.toggle('on', alwaysOn);
+  if (!silent) addMsg('tool', alwaysOn ? `Codewort aktiv – sagen Sie „${NAME}, …“` : 'Codewort aus');
+  if (!alwaysOn) endConvo(true);
+  alwaysOn ? startListening() : stopListening();
+}
+$('alwaysBtn').onclick = () => {
+  setWake(!alwaysOn);
+  fetch('/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' },     // Wahl merken
+    body: JSON.stringify({ WAKE_WORD: alwaysOn }) }).then(r => r.json()).then(c => { if (c && c.name) cfg = c; }).catch(() => {});
+};
+$('resetBtn').onclick = () => { stopSpeaking(); if (wsSend({ type: 'reset' })) { busy = false; $('log').innerHTML = ''; setState('idle'); } };
+$('stopBtn').onclick = () => stopAll();
+$('text').addEventListener('keydown', e => { if (e.key === 'Enter') { lastVoiceInput = false; sendUser(e.target.value); e.target.value = ''; } });
+addEventListener('keydown', e => {
+  if ($('settings').style.display === 'flex') { if (e.key === 'Escape') { stopMeter(); $('settings').style.display = 'none'; } return; }
+  if (pendingConfirm) { if (e.key === 'Enter') answerConfirm(true); if (e.key === 'Escape') answerConfirm(false); return; }
+  if (e.key === 'Escape' && (busy || speaking)) { stopAll(); return; }
+  if (e.code === 'Space' && document.activeElement !== $('text')) { e.preventDefault(); ensureAudio(); toggleListening(); }
+});
+
+/* ================= Kamera + Handtracking ================= */
+let landmarker = null, camOn = false, lastVideoTime = -1;
+const hands = [];                 // aktuelle Hände
+const pinchState = {};            // Hysterese pro Hand
+let fistStart = 0, fistFired = false;
+const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
+
+$('camBtn').onclick = async () => {
+  if (camOn) {
+    video.srcObject?.getTracks().forEach(tr => tr.stop()); camOn = false; hands.length = 0;
+    $('cam').style.display = 'none'; $('camBtn').classList.remove('on'); return;
+  }
+  $('camBtn').textContent = '📷 lädt…';
+  try {
+    if (!landmarker) {
+      const { FilesetResolver, HandLandmarker } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+      const files = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      landmarker = await HandLandmarker.createFromOptions(files, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' },
+        runningMode: 'VIDEO', numHands: 2 });
+    }
+    const camId = await findDevice('videoinput', cfg.CAM_DEVICE);
+    if (cfg.CAM_DEVICE && !camId) addMsg('error', `Kamera „${cfg.CAM_DEVICE}“ nicht gefunden – nutze die Standardkamera.`);
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: camId
+      ? { deviceId: { exact: camId }, width: 640, height: 480 } : { width: 640, height: 480 } });
+    await video.play();
+    camOn = true; $('cam').style.display = 'block'; $('camBtn').classList.add('on');
+  } catch (e) { addMsg('error', 'Kamera/Handtracking konnte nicht starten: ' + e.message); }
+  $('camBtn').textContent = '📷 Kamera';
+};
+
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function toWorld(p) { const { w, h } = viewHalf(); return { x: (0.5 - p.x) * 2 * w, y: (0.5 - p.y) * 2 * h }; }
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+function updateHands(now) {
+  if (!camOn || !landmarker || video.readyState < 2) return;
+  if (video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const res = landmarker.detectForVideo(video, now);
+  hands.length = 0;
+  overlay.width = video.videoWidth; overlay.height = video.videoHeight;
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  (res.landmarks || []).forEach((lm, i) => {
+    const key = res.handednesses?.[i]?.[0]?.categoryName || i;
+    const size = d2(lm[0], lm[9]) || 0.1;
+    const ratio = d2(lm[4], lm[8]) / size;
+    const was = pinchState[key] || false;
+    const pinch = was ? ratio < 0.5 : ratio < 0.3;
+    pinchState[key] = pinch;
+    const fist = [8, 12, 16, 20].reduce((s, k) => s + d2(lm[k], lm[0]), 0) / 4 / size < 1.05 && !pinch;
+    const mid = { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
+    hands.push({ pinch, fist, pinchW: toWorld(mid), palmW: toWorld(lm[9]), tipW: toWorld(lm[8]) });
+    // Zeichnen
+    octx.strokeStyle = pinch ? '#3dffa8' : fist ? '#ff9a3d' : '#3aa8ff'; octx.lineWidth = 3;
+    for (const [a, b] of BONES) { octx.beginPath(); octx.moveTo(lm[a].x * overlay.width, lm[a].y * overlay.height); octx.lineTo(lm[b].x * overlay.width, lm[b].y * overlay.height); octx.stroke(); }
+  });
+
+  // Faust halten -> Zuhören an/aus
+  if (hands.some(h => h.fist)) {
+    if (!fistStart) fistStart = now;
+    else if (!fistFired && now - fistStart > 700) { fistFired = true; ensureAudio(); toggleListening(); }
+  } else { fistStart = 0; fistFired = false; }
+}
+
+/* ================= Animationsschleife ================= */
+let lastDraw = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  // Bildrate begrenzen (144-Hz-Monitore sonst 144x/s); im Hintergrund nur 12 Bilder/s – dann zeigt meist das Overlay die Kugel
+  const fps = document.hasFocus() ? GFX.fps : (busy || speaking || convo) ? 30 : 12;
+  const minGap = 1000 / fps - 2;
+  if (now - lastDraw < minGap) return;
+  lastDraw = now;
+  const dt = Math.min((now - last) / 1000, 0.033); last = now; t += dt;
+  updateHands(now);
+  level += (readLevel() - level) * 0.3;
+
+  // Gesten -> Kugel
+  const pinching = hands.filter(h => h.pinch);
+  if (pinching.length >= 2) {
+    const a = pinching[0].pinchW, b = pinching[1].pinchW;
+    orb.tcx = (a.x + b.x) / 2; orb.tcy = (a.y + b.y) / 2;
+    orb.tr = Math.min(4, Math.max(0.35, d2(a, b) / 2)); lastHandAction = now;
+  } else if (pinching.length === 1) {
+    orb.tcx = pinching[0].pinchW.x; orb.tcy = pinching[0].pinchW.y; lastHandAction = now;
+  } else if (now - lastHandAction > 4000) {
+    orb.tcx = 0; orb.tcy = 0; orb.tr = BASE_R;
+  }
+  const k = Math.min(1, dt * 6);
+  orb.cx += (orb.tcx - orb.cx) * k; orb.cy += (orb.tcy - orb.cy) * k; orb.r += (orb.tr - orb.r) * k;
+
+  const forces = [];
+  hands.forEach((h, i) => {
+    const c = cursors[i];
+    if (c) { const p = h.pinch ? h.pinchW : h.tipW; c.position.set(p.x, p.y, 0.5); c.material.opacity = 0.8; }
+    if (!h.pinch && !h.fist) forces.push({ ...h.palmW, s: 38, r2: 1.4 }, { ...h.tipW, s: 22, r2: 0.6 });
+  });
+  for (let i = hands.length; i < cursors.length; i++) cursors[i].material.opacity *= 0.85;
+
+  const spin = 0.15 + (state === 'thinking' ? 1.2 : 0) + level * 0.6;
+  const ang = t * spin, cs = Math.cos(ang), sn = Math.sin(ang);
+  const pulse = state === 'thinking' ? 0.06 * Math.sin(t * 7) : state === 'listening' ? 0.03 * Math.sin(t * 3) : 0;
+  const amp = level * (state === 'speaking' ? 0.55 : 0.4);
+  const K = 26, damp = 0.86;
+
+  for (let i = 0; i < N; i++) {
+    const i3 = i * 3, dx = dir[i3], dy = dir[i3 + 1], dz = dir[i3 + 2];
+    const rx = dx * cs - dz * sn, rz = dx * sn + dz * cs;
+    const wob = 1 + pulse + amp * Math.sin(dx * 5 + t * 5) * Math.cos(dy * 4 - t * 4) + 0.03 * Math.sin(dz * 9 + t * 2);
+    const rr = orb.r * shell[i] * wob;
+    let ax = (orb.cx + rx * rr - pos[i3]) * K;
+    let ay = (orb.cy + dy * rr - pos[i3 + 1]) * K;
+    let az = (rz * rr - pos[i3 + 2]) * K;
+    for (let f = 0; f < forces.length; f++) {
+      const F = forces[f], ddx = pos[i3] - F.x, ddy = pos[i3 + 1] - F.y, dd = ddx * ddx + ddy * ddy;
+      if (dd < F.r2) { const inv = F.s / (dd + 0.04); ax += (ddx - ddy * 0.7) * inv; ay += (ddy + ddx * 0.7) * inv; az += inv * 0.3; }
+    }
+    vel[i3] = (vel[i3] + ax * dt) * damp; vel[i3 + 1] = (vel[i3 + 1] + ay * dt) * damp; vel[i3 + 2] = (vel[i3 + 2] + az * dt) * damp;
+    pos[i3] += vel[i3] * dt * 3; pos[i3 + 1] += vel[i3 + 1] * dt * 3; pos[i3 + 2] += vel[i3 + 2] * dt * 3;
+  }
+  geo.attributes.position.needsUpdate = true;
+  mat.color.lerp(targetColor, Math.min(1, dt * 4));
+  mat.size = 0.045 + level * 0.035;
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+setState('idle');
+
+/* ================= Einstellungen ================= */
+function openSettings() {
+  document.querySelectorAll('input[name=prov]').forEach(r => r.checked = r.value === cfg.provider);
+  $('sOllamaModel').value = cfg.OLLAMA_MODEL || 'qwen3:8b';
+  $('sOllamaVision').checked = !!cfg.OLLAMA_VISION;
+  $('sGeminiModel').value = cfg.GEMINI_MODEL || 'auto';
+  $('sClaudeRouting').value = cfg.CLAUDE_ROUTING || 'auto';
+  $('sClaudeFast').value = cfg.CLAUDE_MODEL_FAST || 'claude-haiku-5-5';
+  $('sClaudeStrong').value = cfg.CLAUDE_MODEL_STRONG || 'claude-sonnet-5-5';
+  $('sPriceFast').value = cfg.CLAUDE_PRICE_FAST || ''; $('sPriceStrong').value = cfg.CLAUDE_PRICE_STRONG || '';
+  $('sClaudeHistory').value = cfg.CLAUDE_HISTORY || '10'; $('sClaudeLimit').value = cfg.CLAUDE_LIMIT_USD || '';
+  $('sClaudeSummary').checked = cfg.CLAUDE_SUMMARY !== '0';
+  fetch('/usage').then(r => r.json()).then(u => {
+    const money = v => v.toFixed(v < 0.01 && v > 0 ? 4 : 2).replace('.', ',') + ' $';
+    const rows = Object.entries(u.by_model).map(([m, x]) => `${u.labels[m] || m}: ${x.requests} Aufrufe, ${money(x.usd)}`);
+    $('usageInfo').innerHTML = `<b>Verbrauch ${u.month}:</b> ${money(u.usd)}` + (u.limit ? ` von ${money(u.limit)} (${u.pct.toFixed(0)} %)` : '') +
+      (rows.length ? '<br>' + rows.join(' · ') : '');
+  }).catch(() => {});
+  $('sGeminiKey').value = ''; $('sClaudeKey').value = ''; $('sGemTtsKey').value = '';
+  $('sGemTtsKey').placeholder = cfg.hasGeminiKey ? 'Gemini-API-Key gespeichert ✓ (leer lassen = behalten)' : 'Gemini-API-Key (AIza…) – nötig für diese Stimme';
+  $('sGeminiKey').placeholder = cfg.hasGeminiKey ? 'gespeichert ✓ (leer lassen = behalten)' : 'AIza…';
+  $('sClaudeKey').placeholder = cfg.hasClaudeKey ? 'gespeichert ✓ (leer lassen = behalten)' : 'sk-ant-…';
+  $('sStt').value = (cfg.STT_ENGINE || 'whisper') === 'browser' ? 'browser' : 'whisper:' + (cfg.STT_MODEL || 'small');
+  $('sWin').value = cfg.WINDOW_MODE || 'app';
+  $('sName').value = NAME; $('sAnrede').value = cfg.ANREDE || 'Sir'; $('sVoice').value = cfg.TTS_VOICE;
+  $('sTtsEngine').value = cfg.TTS_ENGINE || 'edge'; $('sGemVoice').value = cfg.GEMINI_TTS_VOICE || 'Charon';
+  $('sTtsStyle').value = cfg.TTS_STYLE || ''; $('sElevenVoice').value = cfg.ELEVEN_VOICE || '';
+  $('sElevenKey').value = ''; $('sElevenKey').placeholder = cfg.hasElevenKey ? 'ElevenLabs API-Key (gespeichert)' : 'ElevenLabs API-Key';
+  showTtsEngine(); $('ttsInfo').textContent = cfg.ttsError ? 'Zuletzt nicht verfügbar – Microsoft sprang ein: ' + cfg.ttsError : ''; $('sConsole').checked = cfg.ALLOW_CONSOLE === '1';
+  $('sSearchProv').value = cfg.SEARCH_PROVIDER || 'auto'; $('sClaudeSearch').value = cfg.CLAUDE_SEARCH || 'server';
+  $('sSearchKey').value = ''; $('sSearchKey').placeholder = cfg.hasSearchKey ? 'gespeichert ✓ (leer lassen = behalten)' : 'Brave- oder Tavily-Key';
+  $('sMaxSearch').value = cfg.WEB_SEARCH_MAX_USES || '3'; $('sCity').value = cfg.SEARCH_CITY || '';
+  $('sMemory').checked = cfg.MEMORY_ENABLED !== '0'; $('sBargeIn').checked = cfg.BARGE_IN !== '0';
+  $('sNoise').value = cfg.NOISE_REDUCTION || 'normal'; $('sGate').value = cfg.MIC_GATE || 'off';
+  $('sOvAuto').checked = cfg.OVERLAY_AUTO !== '0'; $('sOvCorner').value = cfg.OVERLAY_CORNER || 'top_right';
+  $('sOvSize').value = ['140', '180', '240'].includes(cfg.OVERLAY_SIZE) ? cfg.OVERLAY_SIZE : '180';
+  $('sHotkeys').checked = cfg.HOTKEYS !== '0';
+  $('sGfx').value = cfg.GRAPHICS || 'normal';
+  $('sAnim').checked = cfg.STARTUP_ANIMATION !== '0'; $('sGreeting').value = (cfg.GREETING === 'Willkommen zu Hause, Sir.' ? 'auto' : (cfg.GREETING ?? '')); $('sAutostart').checked = !!cfg.autostart;
+  $('autoRow').style.display = cfg.autostartPossible ? '' : 'none';
+  $('sConvo').checked = cfg.CONVO_MODE !== '0'; $('sConvoTime').value = cfg.CONVO_TIMEOUT || '8';
+  loadMemory();
+  $('olNote').innerHTML = cfg.ollamaInstalled ? '✓ installiert' : '<a href="https://ollama.com/download" target="_blank">Ollama installieren ↗</a>';
+  loadOllamaModels();
+  $('settings').style.display = 'flex';
+}
+/* ---- Ollama: installierte Modelle, Fähigkeiten, Herunterladen ---- */
+let olList = { models: [] }, olTimer = 0;
+const OL_SUGGEST = ['qwen3:4b', 'qwen3:8b', 'qwen3:14b', 'qwen3:30b', 'qwen3:32b'];
+async function loadOllamaModels() {
+  try { olList = await fetch('/ollama/models').then(r => r.json()); } catch { return; }
+  const names = olList.models.map(m => m.name);
+  $('olModels').innerHTML = '';
+  for (const n of [...names, ...OL_SUGGEST.filter(x => !names.includes(x))]) {
+    const o = document.createElement('option'); o.value = n;
+    const m = olList.models.find(x => x.name === n);
+    o.label = m ? `installiert · ${m.gb} GB${m.caps.includes('vision') ? ' · sieht Bilder' : ''}` : 'wird heruntergeladen';
+    $('olModels').append(o);
+  }
+  showOllamaInfo();
+  clearTimeout(olTimer);
+  if (olList.pull && olList.pull.state === 'läuft' && $('settings').style.display === 'flex') olTimer = setTimeout(loadOllamaModels, 1500);
+}
+function showOllamaInfo() {
+  const want = $('sOllamaModel').value.trim().replace(/:latest$/, '');
+  const m = olList.models.find(x => x.name === want || x.name === want + ':latest');
+  const p = olList.pull || {};
+  let t;
+  if (!olList.running) t = 'Ollama läuft gerade nicht – Nova startet es beim ersten Befehl.';
+  else if (p.state === 'läuft' && p.model === want) t = `⬇ Lädt ${want} … ${p.pct} %`;
+  else if (p.state === 'fehler' && p.model === want) t = '⚠ ' + p.error;
+  else if (m) {
+    const c = m.caps;
+    t = `✓ ${m.name} ist installiert (${m.gb} GB)` + (c.length ? ' · ' + [c.includes('tools') ? '✓ Werkzeuge' : '✗ keine Werkzeuge (kann den PC nicht steuern)',
+      c.includes('vision') ? '✓ sieht Bilder' : '', c.includes('thinking') ? 'Denkmodus (Nova schaltet ihn für schnelle Antworten ab)' : ''].filter(Boolean).join(' · ') : '')
+      + (m.ctx ? ` · Kontext bis ${Math.round(m.ctx / 1024)}k` : '');
+  } else t = want ? `${want} ist noch nicht installiert – wird beim ersten Befehl geladen, oder jetzt herunterladen.` : '';
+  $('olInfo').textContent = t;
+  $('olPull').style.display = olList.running && want && !m && p.state !== 'läuft' ? '' : 'none';
+}
+$('sOllamaModel').addEventListener('input', showOllamaInfo);
+$('olPull').onclick = async () => {
+  const r = await fetch('/ollama/pull', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: $('sOllamaModel').value.trim() }) }).then(r => r.json()).catch(e => ({ error: String(e) }));
+  if (r.error) { $('olInfo').textContent = '⚠ ' + r.error; return; }
+  setTimeout(loadOllamaModels, 800);
+};
+function loadMemory() {
+  fetch('/memory').then(r => r.json()).then(m => {
+    const box = $('memList'); box.innerHTML = '';
+    if (!m.items.length) { box.textContent = 'Nova hat sich noch nichts über Sie gemerkt. Sagen Sie z. B. „Nova, merk dir, dass ich Max heiße“.'; return; }
+    m.items.forEach(it => {
+      const row = document.createElement('div'); row.className = 'mem';
+      const t = document.createElement('span'); t.textContent = '• ' + it.fact;
+      const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Vergessen';
+      x.onclick = () => fetch('/memory/forget', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                   body: JSON.stringify({ fact: it.fact }) }).then(loadMemory);
+      row.append(t, x); box.append(row);
+    });
+  }).catch(() => {});
+}
+function loadSync() {
+  fetch('/sync/overview').then(r => r.json()).then(d => {
+    const box = $('syncList'); box.innerHTML = '';
+    const h = t => { const e = document.createElement('div'); e.style.cssText = 'font-weight:600;margin:4px 0 2px'; e.textContent = t; box.append(e); };
+    h('Termine & Erinnerungen (mit der Handy-App abgeglichen)');
+    if (!d.reminders.length) box.append('Keine.');
+    d.reminders.forEach(r => {
+      const row = document.createElement('div'); row.className = 'mem';
+      const t = document.createElement('span'); t.textContent = `${r.origin === 'handy' ? '📱' : '🖥'} ${r.when}: ${r.text}${r.call ? ' 📞' : ''}`;
+      const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Löschen';
+      x.onclick = () => fetch('/reminders/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id }) }).then(loadSync);
+      row.append(t, x); box.append(row);
+    });
+    if (d.log.length) {
+      h('Zuletzt erledigt (PC 🖥 und Handy 📱)');
+      d.log.forEach(e => { const r = document.createElement('div'); r.style.opacity = '.8'; r.textContent = `${e.origin === 'handy' ? '📱' : '🖥'} ${e.when} – ${e.text}`; box.append(r); });
+    }
+  }).catch(() => {});
+}
+$('editPersona').onclick = () => fetch('/personality/open', { method: 'POST' }).then(r => r.json())
+  .then(r => { if (!r.ok) alert('Konnte die Datei nicht öffnen: ' + r.error); });
+$('setBtn').onclick = () => { openSettings(); refreshUpdateInfo(false); fillDevices(); loadRemote(); loadPhone(); loadCalls(); loadSync(); loadGoogle(); loadAdb(); loadSmart(); };
+
+/* ================= Geräteauswahl ================= */
+async function fillDevices() {
+  let list = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  // Gerätenamen gibt es erst nach einer Freigabe – einmal kurz anfragen
+  const needs = k => list.some(d => d.kind === k && !d.label);
+  if (needs('audioinput') || needs('videoinput')) {
+    for (const [k, c] of [['audioinput', { audio: true }], ['videoinput', { video: true }]]) {
+      if (!needs(k)) continue;
+      if (k === 'videoinput' && camOn) continue;
+      try { (await navigator.mediaDevices.getUserMedia(c)).getTracks().forEach(tr => tr.stop()); } catch {}
+    }
+    list = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  }
+  const fill = (sel, kind, current, std) => {
+    const devs = list.filter(d => d.kind === kind && d.label && !['default', 'communications'].includes(d.deviceId));
+    sel.innerHTML = '';
+    sel.add(new Option(std, ''));
+    devs.forEach(d => sel.add(new Option(d.label, d.label)));
+    if (current && !devs.some(d => d.label === current)) sel.add(new Option(current + ' (nicht angeschlossen)', current));
+    sel.value = current || '';
+  };
+  fill($('sMic'), 'audioinput', cfg.MIC_DEVICE || '', 'Windows-Standardmikrofon');
+  fill($('sCam'), 'videoinput', cfg.CAM_DEVICE || '', 'Standardkamera');
+  startMeter();
+}
+navigator.mediaDevices?.addEventListener?.('devicechange', () => { if ($('settings').style.display === 'flex') fillDevices(); });
+
+// Pegelanzeige für das im Menü gewählte Mikrofon
+let meter = null;
+async function startMeter() {
+  stopMeter();
+  ensureAudio();
+  const label = $('sMic').value, id = await findDevice('audioinput', label);
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(id) });
+    const an = actx.createAnalyser(); an.fftSize = 256; const src = actx.createMediaStreamSource(st); src.connect(an);
+    const buf = new Uint8Array(128);
+    meter = { st, src, timer: setInterval(() => {
+      an.getByteFrequencyData(buf); let sum = 0; for (let i = 2; i < 60; i++) sum += buf[i];
+      $('micLevel').style.width = Math.min(100, sum / 58 / 255 * 300) + '%';
+    }, 80) };
+  } catch { $('micLevel').style.width = '0'; }
+}
+function stopMeter() {
+  if (!meter) return;
+  clearInterval(meter.timer); meter.src.disconnect(); meter.st.getTracks().forEach(tr => tr.stop()); meter = null;
+  $('micLevel').style.width = '0';
+}
+$('sMic').onchange = () => startMeter();
+$('soundSettings').onclick = e => { e.preventDefault(); fetch('/open-sound-settings', { method: 'POST' }); };
+
+/* ================= Auto-Update ================= */
+let upd = null;
+function refreshUpdateInfo(check) {
+  return fetch('/update/status' + (check ? '?check=1' : '')).then(r => r.json()).then(u => {
+    upd = u;
+    $('verText').textContent = `Installiert: ${u.version}` + (u.latest ? ` · Neueste: ${u.latest}` : '');
+    $('updInfo').textContent = u.available ? (u.canInstall ? 'Update verfügbar!' : 'Update verfügbar – nur die Nova.exe kann sich selbst aktualisieren.')
+                              : (u.error || (u.repo ? 'Sie haben die neueste Version.' : ''));
+    if (u.available && u.state === 'idle' && !IS_REMOTE && sessionStorageSafe('updDismissed') !== u.latest) {   // Updates am PC
+      $('updText').textContent = `Update ${u.latest} verfügbar`;
+      $('updBtn').textContent = u.canInstall ? 'Jetzt aktualisieren' : 'Auf GitHub ansehen';
+      $('upd').style.display = 'flex';
+    }
+    return u;
+  }).catch(() => null);
+}
+function sessionStorageSafe(k, v) {
+  try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { return null; }
+}
+$('checkUpd').onclick = async () => { $('updInfo').textContent = 'suche…'; await refreshUpdateInfo(true); };
+$('updX').onclick = () => { sessionStorageSafe('updDismissed', upd?.latest || ''); $('upd').style.display = 'none'; };
+$('updBtn').onclick = async () => {
+  if (!upd) return;
+  if (!upd.canInstall) { window.open(upd.page, '_blank'); return; }
+  if (busy || speaking) { addMsg('tool', 'Update startet, sobald Nova fertig ist – bitte nochmal klicken.'); return; }
+  $('updBtn').disabled = true; $('updX').style.display = 'none';
+  const poll = setInterval(async () => {
+    const u = await fetch('/update/status').then(r => r.json()).catch(() => null);
+    if (u && u.state === 'downloading') $('updText').textContent = `Lade Update… ${u.progress} %`;
+  }, 500);
+  $('updText').textContent = 'Lade Update…'; $('updBtn').style.display = 'none';
+  const r = await fetch('/update/install', { method: 'POST' }).then(r => r.json()).catch(e => ({ ok: false, error: String(e) }));
+  clearInterval(poll);
+  if (r.ok) { updating = true; $('updText').textContent = 'Update installiert – Nova startet neu…'; setState('thinking', 'startet neu'); }
+  else { $('updText').textContent = 'Update fehlgeschlagen: ' + r.error; $('updX').style.display = ''; $('updBtn').style.display = ''; $('updBtn').disabled = false; }
+};
+/* ---- Update-Übersicht: füllt sich aus den Release-Texten auf GitHub ---- */
+function newsEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function newsDate(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '';
+  try { return d.toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr'; }
+  catch { return d.toLocaleString('de-DE'); }
+}
+async function showNews(force) {
+  $('news').style.display = 'flex'; $('newsList').textContent = 'Lade …';
+  const n = await fetch('/update/news' + (force ? '?check=1' : '')).then(r => r.json()).catch(() => null);
+  if (!n || !n.items.length) { $('newsList').textContent = 'Keine Update-Infos gefunden (keine Internetverbindung?).'; return; }
+  $('newsVer').textContent = 'installiert: ' + n.version;
+  $('newsList').innerHTML = n.items.filter(it => !it.internal).map(it =>
+    `<div class="nv"><h4>${newsEsc(it.title)}</h4><div class="nm">${newsEsc(it.tag)} · ${newsDate(it.date)}` +
+    (it.installed ? '<span class="nb inst">installiert</span>' : '') + (it.newer ? '<span class="nb new">neu – noch nicht installiert</span>' : '') + '</div>' +
+    (it.text ? `<p>${newsEsc(it.text)}</p>` : '') +
+    (it.points.length ? '<ul>' + it.points.map(p => p[0] === '§' ? `<li class="sub">${newsEsc(p.slice(1).toUpperCase())}</li>` : `<li>${newsEsc(p)}</li>`).join('') + '</ul>' : '') +
+    '</div>').join('') + (n.page ? `<p style="font-size:12px;opacity:.6;margin-top:12px">Alle Versionen: <a href="${newsEsc(n.page)}" target="_blank">GitHub</a></p>` : '');
+}
+$('showNews').onclick = () => showNews(true);
+$('updNews').onclick = () => showNews(false);
+$('barNews').onclick = () => showNews(false);         // jederzeit wieder aufrufbar, auch nach dem automatischen Fenster
+$('newsX').onclick = () => { $('news').style.display = 'none'; };
+$('news').onclick = e => { if (e.target === $('news')) $('news').style.display = 'none'; };
+// Nach einem Update einmal von selbst zeigen, was neu ist (nur am PC)
+setTimeout(async () => {
+  const u = upd || await refreshUpdateInfo(false); if (!u || IS_REMOTE || !u.version || u.version === 'dev') return;
+  let seen = null; try { seen = localStorage.getItem('newsSeen'); } catch { return; }
+  try { localStorage.setItem('newsSeen', u.version); } catch {}
+  if (seen && seen !== u.version) showNews(false);
+}, 4000);
+setTimeout(() => refreshUpdateInfo(false), 2500);
+setInterval(() => refreshUpdateInfo(true), 6 * 3600 * 1000);
+$('sCancel').onclick = () => { stopMeter(); $('settings').style.display = 'none'; };
+$('sSave').onclick = async () => {
+  const provider = document.querySelector('input[name=prov]:checked')?.value || 'ollama';
+  if (provider === 'gemini' && !cfg.hasGeminiKey && !$('sGeminiKey').value.trim()) return alert('Bitte Gemini-API-Key eintragen.');
+  if (provider === 'claude' && !cfg.hasClaudeKey && !$('sClaudeKey').value.trim()) return alert('Bitte Claude-API-Key eintragen.');
+  const body = { PROVIDER: provider, OLLAMA_MODEL: $('sOllamaModel').value, OLLAMA_VISION: $('sOllamaVision').checked,
+    GEMINI_MODEL: $('sGeminiModel').value || 'auto', CLAUDE_ROUTING: $('sClaudeRouting').value,
+    CLAUDE_MODEL_FAST: $('sClaudeFast').value, CLAUDE_MODEL_STRONG: $('sClaudeStrong').value,
+    CLAUDE_PRICE_FAST: $('sPriceFast').value, CLAUDE_PRICE_STRONG: $('sPriceStrong').value,
+    CLAUDE_HISTORY: $('sClaudeHistory').value, CLAUDE_LIMIT_USD: $('sClaudeLimit').value,
+    CLAUDE_SUMMARY: $('sClaudeSummary').checked ? '1' : '0',
+    GEMINI_API_KEY: $('sGeminiKey').value.trim() || $('sGemTtsKey').value.trim(), ANTHROPIC_API_KEY: $('sClaudeKey').value,
+    ASSISTANT_NAME: $('sName').value, ANREDE: $('sAnrede').value, TTS_VOICE: $('sVoice').value,
+    TTS_ENGINE: $('sTtsEngine').value, GEMINI_TTS_VOICE: $('sGemVoice').value, TTS_STYLE: $('sTtsStyle').value,
+    ELEVEN_VOICE: $('sElevenVoice').value, ELEVEN_API_KEY: $('sElevenKey').value, ALLOW_CONSOLE: $('sConsole').checked,
+    SEARCH_PROVIDER: $('sSearchProv').value, SEARCH_API_KEY: $('sSearchKey').value, CLAUDE_SEARCH: $('sClaudeSearch').value,
+    WEB_SEARCH_MAX_USES: $('sMaxSearch').value, SEARCH_CITY: $('sCity').value,
+    MEMORY_ENABLED: $('sMemory').checked, BARGE_IN: $('sBargeIn').checked,
+    CONVO_MODE: $('sConvo').checked, CONVO_TIMEOUT: $('sConvoTime').value,
+    NOISE_REDUCTION: $('sNoise').value, MIC_GATE: $('sGate').value,
+    OVERLAY_AUTO: $('sOvAuto').checked, OVERLAY_CORNER: $('sOvCorner').value, OVERLAY_SIZE: $('sOvSize').value,
+    GRAPHICS: $('sGfx').value, HOTKEYS: $('sHotkeys').checked, STARTUP_ANIMATION: $('sAnim').checked, GREETING: $('sGreeting').value,
+    ...(cfg.autostartPossible ? { AUTOSTART: $('sAutostart').checked } : {}),
+    MIC_DEVICE: $('sMic').value, CAM_DEVICE: $('sCam').value, WINDOW_MODE: $('sWin').value,
+    STT_ENGINE: $('sStt').value.split(':')[0], STT_MODEL: $('sStt').value.split(':')[1] || cfg.STT_MODEL || 'small' };
+  const oldWin = cfg.WINDOW_MODE, oldGfx = cfg.GRAPHICS || 'normal';
+  const oldCam = cfg.CAM_DEVICE || '';
+  const r = await fetch('/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); return alert('Speichern fehlgeschlagen' + (e.error ? ': ' + e.error : '')); }
+  const changed = cfg.provider !== provider;
+  cfg = await r.json(); NAME = cfg.name; document.title = NAME;
+  stopMeter(); $('settings').style.display = 'none';
+  micMissingWarned = false;
+  if (listening) { stopListening(); setTimeout(resumeIfAlways, 300); }   // neues Mikrofon/Filter beim nächsten Zuhören
+  if (camOn && (cfg.CAM_DEVICE || '') !== oldCam) { await $('camBtn').onclick(); await $('camBtn').onclick(); }  // Kamera neu starten
+  addMsg('tool', changed ? `Gehirn gewechselt: ${cfg.providerLabel} – neues Gespräch` : 'Einstellungen gespeichert');
+  if (cfg.WINDOW_MODE !== oldWin) addMsg('tool', 'Fenster-Art ändert sich beim nächsten Start von Nova.');
+  if ((cfg.GRAPHICS || 'normal') !== oldGfx) { addMsg('tool', 'Grafik wird umgestellt …'); setTimeout(() => location.reload(), 700); }
+  if (!busy && !speaking) setState('idle');
+};
+</script>
+</body>
+</html>

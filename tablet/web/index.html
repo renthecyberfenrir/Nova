@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#02030a">
+<title>Nova Tablet</title>
+<!-- Absichtlich schlicht (ES5, keine Module, keine WebGL), damit es auch auf sehr alten Tablets flüssig läuft. -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#02030a;color:#d6e6ff;font-family:Roboto,"Droid Sans",Arial,sans-serif;overflow:hidden}
+#tabs{position:absolute;top:0;left:0;right:0;height:52px;display:-webkit-box;display:flex;border-bottom:1px solid #1a2440}
+#tabs div{-webkit-box-flex:1;flex:1;text-align:center;line-height:52px;font-size:18px;letter-spacing:.2em;color:#6f86b0}
+#tabs div.on{color:#3aa8ff;border-bottom:3px solid #3aa8ff}
+#status{position:absolute;top:0;right:12px;line-height:52px;font-size:13px;color:#ff6b80}
+.view{position:absolute;top:52px;left:0;right:0;bottom:0;display:none}
+.view.on{display:block}
+
+/* ---- Nova ---- */
+#orbBox{height:34%;text-align:center;padding-top:3%}
+#orb{display:inline-block;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#9fd6ff 0,#3aa8ff 30%,#0b3a7a 70%,#02030a 100%);
+  box-shadow:0 0 40px #3aa8ff55;-webkit-transition:-webkit-transform .4s,opacity .4s;transition:transform .4s,opacity .4s;opacity:.75}
+#orb.listening{-webkit-transform:scale(1.12);transform:scale(1.12);opacity:1;box-shadow:0 0 60px #3affc8aa}
+#orb.thinking{opacity:.5}
+#orb.speaking{-webkit-transform:scale(1.06);transform:scale(1.06);opacity:1}
+#orbText{margin-top:10px;font-size:15px;color:#6f86b0;min-height:20px}
+#log{position:absolute;top:36%;bottom:78px;left:0;right:0;overflow-y:auto;padding:0 16px;-webkit-overflow-scrolling:touch}
+.m{display:table;margin:8px 0;padding:10px 14px;border-radius:14px;max-width:85%;font-size:17px;line-height:1.35;word-wrap:break-word}
+.m.me{margin-left:auto;background:#12305a;text-align:right}
+.m.bot{background:#0f1830}
+.m.pc{background:#1d2a48}
+.m.tool{background:none;color:#6f86b0;font-size:14px;padding:2px 14px}
+.m.err{background:#3a0f1a;color:#ffb3c0}
+#bar{position:absolute;left:0;right:0;bottom:0;height:78px;padding:12px;display:-webkit-box;display:flex;background:#050814}
+#inp{-webkit-box-flex:1;flex:1;font-size:19px;padding:0 14px;border-radius:12px;border:1px solid #ffffff33;background:#0b1020;color:#fff;min-width:0}
+#bar button{width:64px;margin-left:10px;border:none;border-radius:12px;font-size:24px;background:#3aa8ff;color:#02030a}
+#mic.on{background:#3affc8}
+#stop{background:#2a3350 !important;color:#d6e6ff !important}
+
+/* ---- Fahrpult ---- */
+.sign{display:inline-block;width:130px;height:130px;border-radius:50%;background:#fff;border:14px solid #e3001b;color:#000;
+  font-size:50px;font-weight:bold;line-height:102px;text-align:center}
+.sign.small{width:84px;height:84px;border-width:9px;font-size:30px;line-height:66px}
+.lbl{color:#6f86b0;font-size:14px;letter-spacing:.15em;margin-top:8px}
+.cell{-webkit-box-flex:1;flex:1;margin:6px;padding:12px;border-radius:14px;background:#0b1020;text-align:center}
+.val{font-size:30px;color:#fff;margin-top:6px}
+.meter{height:16px;border-radius:8px;background:#1a2440;margin-top:12px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#3aa8ff}
+@-webkit-keyframes flash{0%,100%{background:#02030a}50%{background:#3a0010}}
+@keyframes flash{0%,100%{background:#02030a}50%{background:#3a0010}}
+/* ---- Zug (Zugdetails) ---- */
+#zug{padding:14px 14px 110px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#zugMsg{text-align:center;color:#6f86b0;font-size:18px;margin-top:30%;padding:0 24px;line-height:1.5}
+#zhead{height:70px;display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;padding:0 8px}
+#zName{font-size:26px;color:#fff;letter-spacing:.08em}
+#zInfo{-webkit-box-flex:1;flex:1;margin-left:16px;color:#6f86b0;font-size:16px}
+.cbtn{height:56px;padding:0 22px;border:none;border-radius:14px;font-size:17px;background:#16213d;color:#d6e6ff;letter-spacing:.05em}
+.cbtn.on{background:#0f4d3a;color:#3affc8}
+.zrow{display:-webkit-box;display:flex}
+.zrow .cell{min-height:188px;min-width:180px}
+.zrow{-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.zrow .val{font-size:40px}
+#zBrkM i{background:#ff8a3a}
+body.overspeed #zug{-webkit-animation:flash 1s infinite;animation:flash 1s infinite}
+#tCoach{position:absolute;right:20px;top:14px;z-index:4}
+#coach{display:none;position:fixed;top:100px;left:50%;width:70%;margin-left:-35%;z-index:5;padding:14px 18px;border-radius:14px;
+  background:#3aa8ff;color:#02030a;font-size:22px;font-weight:bold;text-align:center}
+#fab{position:absolute;right:22px;bottom:22px;width:76px;height:76px;border-radius:50%;border:none;font-size:32px;
+  background:#3aa8ff;color:#02030a;box-shadow:0 0 24px #3aa8ff88;z-index:9}
+#fab.on{background:#3affc8}
+/* ---- Fahrplan (EBuLa-Stil: Strecke von unten nach oben, Position unten) ---- */
+#plan{background:#eef1f4;color:#111}
+#planMsg{text-align:center;color:#555;font-size:18px;margin-top:30%;padding:0 24px;line-height:1.5}
+#planNote.demo{background:#f2b705;color:#1d2733;font-weight:bold;text-align:center;font-size:14px}
+#planHead{position:absolute;top:0;left:0;right:0;height:58px;display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;
+  background:#1d2733;color:#fff;font-size:20px;padding:0 16px}
+#planHead div{-webkit-box-flex:1;flex:1}
+#pClock{font-size:28px;font-weight:bold;letter-spacing:.05em}
+#planHead .r{text-align:right}
+#planCols,#pRows .pr{display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center}
+#planCols{position:absolute;top:58px;left:0;right:0;height:30px;background:#cfd6de;font-size:13px;color:#333;letter-spacing:.08em}
+#pRows{position:absolute;top:88px;left:0;right:0;bottom:24px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain}
+#pIn{min-height:100%;display:-webkit-box;display:flex;-webkit-box-orient:vertical;flex-direction:column;-webkit-box-pack:end;justify-content:flex-end}
+.pr{min-height:56px;border-bottom:1px solid #c3cbd4;font-size:20px;-webkit-flex-shrink:0;flex-shrink:0}
+.pc{padding:0 10px}
+.pkm{width:96px;text-align:right;color:#333;font-variant-numeric:tabular-nums}
+.pv{width:96px;text-align:center}
+.pn{-webkit-box-flex:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd{width:130px;text-align:right;color:#333}
+.pt{width:150px;text-align:right;font-weight:bold;white-space:nowrap}
+.pab{width:80px;text-align:right;white-space:nowrap}
+.pband{width:44px;-webkit-align-self:stretch;align-self:stretch;position:relative;background:#e3e8ee}
+.pband i{position:absolute;left:0;top:0;bottom:0;background:#9aa6b2}.pband i.la{background:#f2c200}
+.pr.now .pband{background:#1d2733}.pr.now .pband i{background:#5d7096}
+.kd{display:inline-block;margin-right:10px;padding:0 5px;border:2px solid #1d2733;border-radius:4px;font-size:13px;font-weight:bold;vertical-align:middle}
+.kd.hp{border-radius:50%;width:12px;height:12px;padding:0;border-width:3px;background:#fff}
+.pr.now.over{background:#b0001a}.pr.now.over .pband{background:#b0001a}
+.pr.now.warn{background:#8a6200}.pr.now.warn .pband{background:#8a6200}
+.pr.halt{background:#dff3ff}.pr.halt .pn{font-weight:bold;color:#0b4f7a}
+.hbar{display:inline-block;width:180px;height:12px;margin-left:14px;border-radius:6px;background:#b9d8ec;vertical-align:middle;overflow:hidden}
+.hbar i{display:block;height:100%;background:#0b78c2}
+/* Nachtansicht wie im echten EBuLa */
+#plan.night{background:#05080f;color:#d6dde8}
+#plan.night #planCols{background:#1c2433;color:#9fb0c8}
+#plan.night .pr{border-bottom-color:#1c2433}
+#plan.night .pkm,#plan.night .pd{color:#b8c3d4}
+#plan.night .pr.tunnel .pn,#plan.night .pr.signal .pn,#plan.night .pr.limit .pn,#plan.night .pr.grade .pn{color:#9fb0c8}
+#plan.night .pr.passed{background:#0b1020;color:#5d6b80}#plan.night .pr.passed .pkm,#plan.night .pr.passed .pd{color:#5d6b80}
+#plan.night .pr.slow{background:#3a3000}#plan.night .pr.slow .pn{color:#ffd400}
+#plan.night .pr.halt{background:#08263a}#plan.night .pr.halt .pn{color:#7fd3ff}
+#plan.night .pband{background:#101826}#plan.night .pband i{background:#6b7d9c}#plan.night .pband i.la{background:#f2c200}
+#plan.night .pr.now .pkm,#plan.night .pr.now .pd{color:#fff}
+#plan.night .gr{color:#9fb0c8}#plan.night .kd{border-color:#9fb0c8}#plan.night .kd.hp{background:#05080f}
+#plan.night #planNote{background:#05080f;color:#5d6b80}
+.pr.passed .pt,.pr.passed .pab{font-size:16px;font-weight:normal}
+.pr.stop .pn{font-weight:bold;font-size:23px}
+.pr.tunnel .pn,.pr.signal .pn,.pr.limit .pn{color:#555;font-size:17px}
+.pr.now{background:#1d2733;color:#fff;min-height:62px}
+.pr.now .pkm,.pr.now .pd{color:#fff}
+.pr.passed{color:#8a96a3;background:#e2e7ec}
+.pr.passed .pkm,.pr.passed .pd{color:#8a96a3}
+.gl{display:inline-block;margin-left:10px;padding:1px 8px;border-radius:6px;background:#1d2733;color:#fff;font-size:15px;font-weight:normal;vertical-align:middle}
+.vs{display:inline-block;min-width:52px;padding:4px 6px;border:4px solid #e3001b;border-radius:50px;background:#fff;color:#000;font-weight:bold;font-size:19px}
+.pr.slow{background:#fff3b0}.pr.slow .pn{color:#000;font-weight:bold}.pr.slowend .pn{color:#7a5d00}
+.vs.la{border-color:#000;background:#ffd400;border-radius:4px}
+.lab{display:inline-block;margin:0 10px 0 0;padding:1px 7px;background:#ffd400;color:#000;border:2px solid #000;border-radius:4px;font-size:15px;font-weight:bold}
+.pr.now .lab{margin-left:16px}
+.pr.grade .pn{color:#555;font-size:17px}.gr{display:inline-block;width:26px;margin-right:8px;font-weight:bold;color:#1d2733;text-align:center}
+.dl{display:inline-block;margin-left:8px;padding:0 6px;border-radius:5px;font-size:15px;font-weight:bold;color:#fff;vertical-align:middle}
+.dl.late{background:#d0021b}.dl.early{background:#18a558}
+.perm{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid #888;border-radius:5px;font-size:13px;color:#555}
+.bdot{display:inline-block;width:16px;height:16px;margin-left:10px;border-radius:50%;background:#e3001b;vertical-align:middle;
+  -webkit-animation:bblink 0.8s infinite;animation:bblink 0.8s infinite}
+@-webkit-keyframes bblink{50%{opacity:.2}}@keyframes bblink{50%{opacity:.2}}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.tun{display:inline-block;width:26px;height:14px;border:3px solid #555;border-bottom:none;border-radius:13px 13px 0 0;margin-right:8px;vertical-align:middle}
+#planNote{position:absolute;left:0;right:0;bottom:0;height:24px;line-height:24px;padding:0 12px;text-align:right;font-size:12px;color:#8a96a3;background:#eef1f4}
+/* ---- LKW ---- */
+#truck{padding:14px}
+#truckMsg{text-align:center;color:#6f86b0;font-size:18px;margin-top:30%;padding:0 24px;line-height:1.5}
+#trow1{height:40%;display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center}
+#tSpeedBox{-webkit-box-flex:2;flex:2;text-align:center}
+#tSpeed{font-size:140px;font-weight:300;line-height:1;color:#fff}
+#tSpeed.over{color:#ff4d6a}
+#tUnit{font-size:20px;color:#6f86b0;letter-spacing:.2em}
+#tLimBox{-webkit-box-flex:1;flex:1;text-align:center}
+.blink{width:70px;font-size:54px;color:#16213d;text-align:center}
+.blink.on{color:#3affc8}
+.badge{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:10px;background:#0f4d3a;color:#3affc8;font-size:15px;letter-spacing:.1em}
+#trow2,#trow3{display:-webkit-box;display:flex}
+.cell.sm{padding:8px 10px}.cell.sm .val{font-size:30px}
+.val.good{color:#3df5c2}.val.bad{color:#ff4d6a}.val.warn{color:#f2b705}
+.tap{position:relative;cursor:pointer}
+.tap:after{content:"›";position:absolute;right:12px;top:6px;color:#3a4a6a;font-size:26px}
+.tap:active{background:#141c33}
+#tSpeedBox.tap:after{display:none}#tjob.tap:after{position:static;margin-left:12px;font-size:22px}
+#newsBtn{position:absolute;top:14px;right:16px;z-index:5;background:#141c33;color:#9fb4d8;border:1px solid #23304d;border-radius:12px;padding:10px 16px;font-size:15px}
+.nv{padding:14px 0;border-bottom:1px solid #1a2440}.nvt{font-size:19px;color:#fff;margin-bottom:4px}
+.nvm{font-size:13px;color:#6f86b0;margin-bottom:6px}.nvb{background:#1f6f4a;color:#c9ffe3;border-radius:6px;padding:1px 7px;font-size:12px}
+.nvb.new{background:#3aa0ff;color:#02030a}.nvx{font-size:15px;color:#b8c6e0;line-height:1.5}
+.nvs{font-size:12px;letter-spacing:2px;color:#6f86b0;margin-top:8px}.nvp{font-size:15px;color:#d6e0f5;line-height:1.5;padding-left:6px}
+#tdet{position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(0,0,0,.6);display:none}
+#tdetBox{position:absolute;left:8%;right:8%;top:90px;bottom:30px;border-radius:18px;background:#0b1020;border:1px solid #23304d;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 28px 20px}
+#tdetHead{position:-webkit-sticky;position:sticky;top:0;background:#0b1020;padding:20px 0 12px;display:-webkit-box;display:flex;
+  -webkit-box-align:center;align-items:center;border-bottom:1px solid #1c2640}
+#tdetTitle{-webkit-box-flex:1;flex:1;font-size:22px;letter-spacing:4px;color:#9fb4d8}
+#tdetX{width:56px;height:56px;border:none;border-radius:14px;background:#141c33;color:#fff;font-size:26px}
+.dr{display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;padding:12px 0;border-bottom:1px solid #141c33;font-size:20px}
+.dr span{-webkit-box-flex:1;flex:1;color:#9fb4d8}.dr b{font-weight:normal;color:#fff}
+.dr b.good{color:#3df5c2}.dr b.bad{color:#ff4d6a}.dr b.warn{color:#f2b705}
+.dbar{height:12px;margin:-4px 0 6px;border-radius:6px;background:#1c2640;overflow:hidden}.dbar i{display:block;height:100%}
+.dsec{margin-top:18px;font-size:15px;letter-spacing:3px;color:#5d7096}
+#toast{position:fixed;left:50%;top:96px;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:50;
+  max-width:86%;padding:14px 26px;border-radius:14px;background:#11203a;border:2px solid #3aa8ff;color:#fff;font-size:22px;
+  box-shadow:0 8px 30px rgba(0,0,0,.6);display:none;text-align:center}
+#toast.fine,#toast.cancelled{border-color:#ff4d6a;background:#3a0f1a}
+#toast.delivered{border-color:#3df5c2;background:#0d3a2c}
+.val.big{font-size:44px}
+#twarn{text-align:center;margin-top:10px;min-height:34px}
+#twarn span{display:inline-block;margin:0 6px;padding:5px 14px;border-radius:10px;background:#3a0f1a;color:#ffb3c0;font-size:16px}
+#tjob{text-align:center;color:#9fb4d8;font-size:17px;margin-top:8px}
+/* ---- NAVI ---- */
+#navi{background:#0b1020}
+#map{position:absolute;top:0;left:0;width:100%;height:100%}
+#naviInfo{position:absolute;top:12px;left:12px;right:200px;padding:12px 16px;border-radius:14px;background:#02030acc}
+#nDst{font-size:20px;color:#fff}
+#nRest{font-size:16px;color:#3aa8ff;margin-top:4px}
+#naviSpeed{position:absolute;left:14px;bottom:14px;padding:10px 16px;border-radius:14px;background:#02030acc;color:#fff}
+#nSpeed{font-size:48px;vertical-align:middle}
+#naviSpeed .sign{vertical-align:middle;margin-left:10px}
+#mapBtns{position:absolute;top:12px;right:12px}
+#mapBtns button{display:block;width:64px;height:64px;margin-bottom:10px;border:none;border-radius:14px;font-size:30px;background:#02030acc;color:#d6e6ff}
+#mFollow.on{color:#3aa8ff}
+#mapMsg{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#6f86b0;font-size:15px;pointer-events:none}
+#unpaired{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:#02030a;text-align:center;padding:20% 30px;font-size:19px;line-height:1.6}
+#unpaired h1{color:#3aa8ff;letter-spacing:.4em;font-weight:500}
+</style>
+</head>
+<body>
+<div id="tabs"><div id="tabNova" class="on">NOVA</div><div id="tabPlan">FAHRPLAN</div><div id="tabZug">ZUG</div><div id="tabTruck">LKW</div><div id="tabNavi">NAVI</div></div>
+<div id="status"></div>
+
+<div id="nova" class="view on">
+  <button id="newsBtn">Was ist neu?</button>
+  <div id="orbBox"><div id="orb"></div><div id="orbText">Bereit</div></div>
+  <div id="log"></div>
+  <div id="bar">
+    <input id="inp" placeholder="Frag Nova …" autocomplete="off">
+    <button id="mic" style="display:none">🎤</button>
+    <button id="send">➤</button>
+    <button id="stop" style="display:none">■</button>
+  </div>
+</div>
+
+<div id="plan" class="view">
+  <div id="planMsg" style="display:none">Warte auf Train Sim World …</div>
+  <div id="planBox">
+    <div id="planHead"><div id="pClock">--:--:--</div><div id="pSpeed">0 km/h</div><div class="r" id="pOdo">0,0 km gefahren</div></div>
+    <div id="planCols"><div class="pband"></div><div class="pc pkm">KM</div><div class="pc pv">V</div><div class="pc pn">BETRIEBSSTELLE</div>
+      <div class="pc pd">ENTFERNUNG</div><div class="pc pt">AN (CA.)</div><div class="pc pab">AB</div></div>
+    <div id="pRows"><div id="pIn"></div></div>
+    <div id="planNote">km ab Fahrtbeginn · Ankunft geschätzt (85 % des erlaubten Tempos), danach fest · +N erst, wenn sie überschritten ist</div>
+  </div>
+</div>
+
+<div id="zug" class="view">
+  <div id="zugMsg">Warte auf Train Sim World …</div>
+  <div id="zdash" style="display:none">
+    <div id="zhead"><span id="zName">ZUG</span><span id="zInfo">&nbsp;</span><button id="coachOn" class="cbtn">Beifahrer: AUS</button></div>
+    <div class="zrow">
+      <div class="cell"><div class="lbl">TEMPO</div><div class="val" id="zSpeed">–</div><div class="lbl" id="zSpeedL">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">TRAKTION</div><div class="val" id="zPow">–</div><div class="meter" id="zPowM"><i></i></div><div class="lbl" id="zPowL">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">BREMSE</div><div class="val" id="zBrk">–</div><div class="meter" id="zBrkM"><i></i></div><div class="lbl" id="zBrkL">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">DRUCKLUFT</div><div class="val" id="zAir">–</div><div class="lbl" id="zAirL">&nbsp;</div></div>
+    </div>
+    <div class="zrow">
+      <div class="cell"><div class="lbl">SIGNAL</div><div class="val" id="zSig">–</div><div class="lbl" id="zSigL">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">STRECKE</div><div class="val" id="zGrad">–</div><div class="lbl" id="zGradL">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">SIFA</div><div class="val" id="zSifa">–</div><div class="lbl" id="zSifaL">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">ANTRIEB</div><div class="val" id="zDrv">–</div><div class="lbl" id="zDrvL">&nbsp;</div></div>
+    </div>
+    <div class="zrow">
+      <div class="cell"><div class="lbl">RICHTUNG</div><div class="val" id="zRev">–</div><div class="lbl" id="zClock">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">ZUG</div><div class="val" id="zMass">–</div><div class="lbl" id="zMassL">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">FAHRT</div><div class="val" id="zTrip">–</div><div class="lbl" id="zTripL">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">BEIFAHRER</div><div class="val" id="score">–</div><div class="lbl" id="scoreInfo">&nbsp;</div></div>
+    </div>
+  </div>
+</div>
+<div id="truck" class="view">
+  <button id="tCoach" class="cbtn">Beifahrer: AUS</button>
+  <div id="truckMsg">Warte auf Euro Truck Simulator …</div>
+  <div id="tdash" style="display:none">
+    <div id="trow1">
+      <div id="tBlinkL" class="blink">◀</div>
+      <div id="tSpeedBox"><div id="tSpeed">0</div><div id="tUnit">KM/H</div>
+        <div id="tCruise" class="badge" style="visibility:hidden">TEMPOMAT 80</div></div>
+      <div id="tLimBox"><div class="sign" id="tLimit">–</div><div class="lbl">TEMPOLIMIT</div></div>
+      <div id="tBlinkR" class="blink">▶</div>
+    </div>
+    <div id="trow2">
+      <div class="cell"><div class="lbl">GANG</div><div class="val big" id="tGear">N</div></div>
+      <div class="cell"><div class="lbl">DREHZAHL</div><div class="val" id="tRpm">–</div><div class="meter" id="tRpmM"><i></i></div></div>
+      <div class="cell"><div class="lbl">TANK</div><div class="val" id="tFuel">–</div><div class="meter" id="tFuelM"><i></i></div><div class="lbl" id="tRange">&nbsp;</div></div>
+      <div class="cell"><div class="lbl">SCHADEN</div><div class="val" id="tDmg">–</div><div class="lbl" id="tWear">&nbsp;</div><div class="lbl" id="tLights">&nbsp;</div></div>
+    </div>
+    <div id="trow3">
+      <div class="cell sm"><div class="lbl">LENKZEIT</div><div class="val" id="tRest">–</div><div class="lbl" id="tRestL">&nbsp;</div></div>
+      <div class="cell sm"><div class="lbl">LIEFERTERMIN</div><div class="val" id="tDue">–</div><div class="lbl" id="tDueL">&nbsp;</div></div>
+      <div class="cell sm"><div class="lbl">VERBRAUCH</div><div class="val" id="tCons">–</div><div class="lbl" id="tAdb">&nbsp;</div></div>
+      <div class="cell sm"><div class="lbl">RETARDER</div><div class="val" id="tRet">–</div><div class="lbl" id="tDiff">&nbsp;</div></div>
+    </div>
+    <div id="twarn"></div>
+    <div id="tjob">&nbsp;</div>
+  </div>
+</div>
+
+<div id="navi" class="view">
+  <canvas id="map"></canvas>
+  <div id="naviInfo"><div id="nDst">Kein Auftrag</div><div id="nRest">&nbsp;</div></div>
+  <div id="naviSpeed"><span id="nSpeed">0</span><small id="nUnit"> km/h</small> <span class="sign small" id="nLimit">–</span></div>
+  <div id="mapBtns"><button id="mZoomIn">+</button><button id="mZoomOut">−</button><button id="mFollow" class="on">◎</button></div>
+  <div id="mapMsg"></div>
+</div>
+
+<button id="fab" style="display:none">🎤</button>
+<div id="toast"></div>
+<div id="coach"></div>
+<div id="tdet"><div id="tdetBox"><div id="tdetHead"><span id="tdetTitle"></span><button id="tdetX">✕</button></div>
+  <div id="tdetBody"></div></div></div>
+
+<div id="unpaired"><h1>NOVA</h1>Dieses Tablet ist noch nicht mit Nova gekoppelt.<br>
+Tablet per USB-Kabel an den PC, dann am PC:<br><b>python tablet/nova_tablet.py einrichten</b></div>
+
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

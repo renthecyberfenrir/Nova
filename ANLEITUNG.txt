@@ -1,0 +1,447 @@
+NOVA – dein Sprach-PC-Assistent
+===============================
+
+NOVA.EXE BEKOMMEN – zwei Wege
+-----------------------------
+WEG A (empfohlen): GitHub baut die exe für dich + automatische Updates
+  Siehe Abschnitt "GITHUB & AUTO-UPDATES" weiter unten. Kein Python nötig.
+
+WEG B: Selbst bauen auf deinem PC (dann ohne Auto-Updates, außer du trägst
+       dein Repo in update_repo.txt ein)
+  1. Python 3.12 installieren: https://www.python.org/downloads/
+     WICHTIG: Haken bei "Add python.exe to PATH" setzen.
+  2. Doppelklick auf  build_exe.bat  -> nach 2 bis 5 Minuten liegt  Nova.exe  im Ordner.
+
+ERSTER START: GEHIRN WÄHLEN
+---------------------------
+Beim ersten Start fragt Nova, welche KI sie benutzen soll:
+
+ [1] Lokal mit Ollama  – KOSTENLOS, KEIN KEY, offline
+     - Ollama installieren: https://ollama.com/download
+     - Nova lädt das KI-Modell (qwen3:8b, ca. 5 GB) beim ersten Befehl automatisch herunter.
+     - Braucht ca. 8 GB Grafikspeicher. Läuft VRChat/Unity gleichzeitig, wird es langsamer.
+     - Kann den Bildschirm standardmäßig nicht sehen (keine Mausklicks), alles andere geht:
+       Programme öffnen, Musik/Lautstärke, tippen, Tastenkürzel, Systeminfos, Befehle.
+
+ [2] Google Gemini  – kostenloser Key, sehr gut
+     - Key holen: https://aistudio.google.com/apikey (mit Google-Konto anmelden, "Create API key")
+     - Das Gratis-Kontingent reicht für den normalen Alltag. Bei zu vielen Anfragen kurz warten.
+     - Kann Screenshots verstehen und mit der Maus klicken.
+
+ [3] Claude  – am stärksten, kostet API-Guthaben (nicht im Claude-Abo enthalten)
+     - Key holen: https://console.anthropic.com -> API Keys
+     - Spart automatisch: Nova nimmt das günstige Haiku und wechselt nur bei schwierigen Aufgaben
+       (recherchieren, vergleichen, analysieren, Code, debuggen, planen, Tabellen, "erklär ausführlich")
+       oder wenn Haiku nicht weiterkommt zu Sonnet. Oben in Nova steht, wer gerade antwortet.
+     - "Nova, denk gründlich nach ..." / "nutz das starke Modell" = Sonnet,  "Nova, schnell ..." = Haiku
+     - "Nova, wie viel hab ich diesen Monat verbraucht?" -> Tokens und Kosten des Monats (kostenlos)
+     - Monatslimit, Modelle, Preise und Verlauf-Länge: ⚙ -> Claude.
+       Kostenprotokoll: %APPDATA%\Nova\claude_usage.jsonl
+
+Wechseln kannst du jederzeit über das ⚙-Symbol unten in Nova.
+
+BEDIENUNG
+---------
+Fenster:      Nova ist ein eigenes Programmfenster. Fenster schließen = Nova beenden.
+Sprechen:     Leertaste oder "Sprechen" drücken, reden, kurz Pause machen -> Nova antwortet
+              (Leertaste nochmal = "fertig gesprochen", sofort auswerten)
+Codewort:     Standardmäßig an (👂-Knopf): Nova hört dauerhaft zu und reagiert auf "Nova, ..."
+              (auch wenn die Erkennung "Noah", "Nowa" o. Ä. versteht). Was ohne Codewort gehört wurde,
+              steht kurz blass im Verlauf – so siehst du, was Nova verstanden hat.
+Schreiben:    Unten ins Textfeld tippen + Enter
+Stopp:        Esc oder "■ Stopp" bricht die laufende Aufgabe bzw. das Vorlesen ab
+Kamera:       "Kamera" an -> Handsteuerung der Partikel:
+                ✊ Faust ~1 Sekunde halten   = Zuhören an/aus
+                🤏 Daumen + Zeigefinger      = Kugel greifen und herumziehen
+                🤏🤏 mit zwei Händen          = Kugel größer/kleiner ziehen
+                ✋ offene Hand               = Partikel wegdrücken und verwirbeln
+Farben:       blau = bereit, grün = hört zu, lila = denkt, orange = spricht
+⚙:            Gehirn, Modell, Keys, Stimme, Name/Codewort, Mikrofon und Kamera ändern
+
+Beispiele:  "Öffne Spotify"   "Mach leiser"   "Nächstes Lied"   "Wie voll ist mein RAM?"
+            "Such auf YouTube nach Lofi"   "Öffne den Editor und schreib einen Einkaufszettel"
+            "Was ist gerade auf meinem Bildschirm?" (nur Gemini/Claude)
+
+WAS NOVA ALLES KANN (Beispiele)
+------------------------------
+Websuche:     "Wie wird das Wetter morgen in Berlin?"  "Was gibt's Neues zu GTA 6?"
+              "Was kostet eine RTX 5080?" -> Nova sucht, liest die besten Treffer und fasst kurz zusammen.
+              Quellen stehen als Links unter der Antwort, ausführliche Infos im Detail-Fenster.
+Programme:    "Öffne Discord", "Starte VRChat", "Mach Unity zu", "Hol Spotify nach vorne", "Was ist gerade offen?"
+System:       "Mach lauter / leiser / auf 30 Prozent", "Nächstes Lied", "Helligkeit auf 50" (Laptop),
+              "Sperr den PC", "Wie voll ist meine Grafikkarte?", "Mach einen Screenshot"
+Videos:       "Spiel Video 2 ab" (zählt die sichtbaren Videos im Browser wie man liest: oben links = 1),
+              "Welche Videos sind auf der Seite?", "Spiel das Video mit der Katze", "Spiel auf Netflix Dark",
+              "Such auf Twitch nach Minecraft und spiel das erste", "Vollbild", "Pause", "10 Sekunden vor".
+              Geht auf YouTube, Twitch, Netflix, Prime Video, Disney+, Vimeo, TikTok, ARD/ZDF, Joyn, ARTE u. v. m.
+              (Chrome, Edge, Firefox, Brave, Opera …). Am Handy: Nova öffnet die Suche und tippt das Video an.
+Musik:        "Spiel Linkin Park" (Spotify-App, sonst YouTube Music), "Spiel Lofi auf Deezer / SoundCloud",
+              "Pause", "Weiter", "Nächstes Lied", "Was läuft gerade?", "Pausier nur Spotify".
+              Am Handy startet die Musik direkt in Spotify, YouTube Music, Deezer & Co.
+Pro Programm: "Mach Spotify leiser", "Browser stumm", "Discord auf 30 Prozent", "Welche Programme machen Ton?"
+Handy (ADB):  "Mach am Handy WLAN aus", "Mobile Daten an", "Bluetooth am Handy an", "Flugmodus an",
+              "Was ist auf meinem Handy zu sehen?" (Handy-Screenshot), "Beende WhatsApp auf dem Handy",
+              "Schick die Datei aufs Handy", "Hol die Fotos vom Handy", "Installier die APK aufs Handy".
+              Einrichten: ⚙ → „Handy per ADB“ (einmalig koppeln, dann „Rechte aufs Handy übertragen“).
+Freie Hand:   "Schieb WhatsApp in den Ordner Soziales", "Verschieb Spotify auf die zweite Seite",
+              "Wisch die Benachrichtigung weg" – Nova zieht, wischt und tippt am Handy wie mit dem Finger
+              (braucht die Bedienhilfe „Nova“). Ziehen auf „Löschen/Deinstallieren“ wird vorher bestätigt.
+Nachrichten:  "Was gibt es Neues auf dem Handy?", "Lies meine WhatsApp-Nachrichten vor",
+              "Antworte Mama: Ich komme um sieben" (wird vorher bestätigt).
+Dateien:      "Such die Rechnung vom Dezember", "Zeig sie im Explorer", "Benenne sie um in ...",
+              "Lies mir die Einkaufsliste vor", "Leg auf dem Desktop eine Datei todo.txt an"
+Erinnerungen: "Erinnere mich in 20 Minuten an die Pizza", "Weck mich um 7:30", "Welche Timer laufen?"
+Gedächtnis:   "Nova, merk dir, dass ich Max heiße" / "Nova, vergiss das mit ..." / "Was weißt du über mich?"
+              (Nova merkt sich auch von selbst Dinge, die du erzählst; ansehen/löschen unter ⚙)
+Gespräch:     Einmal "Nova, ..." sagen (oder Mikro/Leertaste) – danach einfach weiterreden, ohne "Nova".
+              Nova hört nach jeder Antwort automatisch zu. Ende: ein paar Sekunden still sein oder
+              "tschüss" / "danke, das war's" sagen. Der Mikro-Knopf leuchtet, solange das Gespräch läuft.
+Overlay:      Ist Nova im Hintergrund, schwebt oben rechts die Partikel-Kugel über allen Programmen
+              (Farbe = Zustand, darunter kurze Untertitel). Klicks gehen durch die Kugel hindurch.
+              "🫧 Overlay" = Nova nur noch als Kugel. Strg+Alt+N = Nova zeigen/verstecken,
+              Strg+Alt+Leertaste = sprechen – von überall. Wird Nova im Overlay-Modus beendet,
+              startet sie beim nächsten Mal wieder als Overlay (mit Cyber-Startanimation).
+Begrüßung:    Beim Start begrüßt Nova Sie passend zur Tageszeit und wechselnd ("Willkommen zu Hause, Sir.
+              Wie war Ihr Tag?", "Guten Morgen, Sir. Gut geschlafen?" …) und hört danach auf Ihre Antwort.
+              ⚙ -> Begrüßung: "auto", eigene Sätze mit | getrennt, oder leer = still.
+Autostart:    ⚙ -> "Mit Windows starten".
+Leistung:     ⚙ -> "Grafik / Leistung": Hoch, Normal (Standard) oder Sparsam (für schwächere PCs/Laptops).
+              Im Hintergrund rechnet das Hauptfenster automatisch weniger.
+Stopp:        "Nova, stopp" bricht alles sofort ab – auch während Nova sucht oder spricht.
+Unterbrechen: Einfach losreden, während Nova spricht – sie verstummt und hört zu (abschaltbar unter ⚙).
+
+NOVA-APP FÜRS HANDY (Android) – ohne Zusatzprogramm
+---------------------------------------------------
+Installieren (APK): am PC in Nova ⚙ -> "Handy-App" den Code "Nova-App herunterladen" mit der Handy-Kamera
+scannen (oder auf GitHub unter Releases die Datei Nova.apk laden), Datei öffnen, installieren. Android fragt
+einmalig, ob Chrome Apps installieren darf -> "Zulassen".
+Updates: Gibt es eine neue Version, zeigt die App "⬆ Jetzt aktualisieren". Antippen -> die App lädt die neue
+Version selbst herunter und öffnet den Android-Dialog -> "Installieren". Beim ersten Mal fragt Android, ob Nova
+Apps installieren darf ("Aus dieser Quelle zulassen") – danach geht es von selbst weiter.
+Koppeln mit der App: "Handy koppeln" am PC, dann in der App "QR-Code vom PC scannen".
+(Alternativ läuft die App auch ohne Installation im Browser, siehe unten.)
+
+Unterwegs denkt die App selbst – mit Claude oder Gemini (Websuche, Gedächtnis, Erinnerungen).
+Welches Gehirn: in der App ⚙ -> "Wer denkt unterwegs?" (Automatisch = wie am PC eingestellt).
+Zu Hause im selben WLAN antwortet automatisch Nova vom PC – mit PC-Steuerung und ihrer Stimme.
+ 1. In Nova am PC: ⚙ -> "Handy-App" -> "Handy koppeln". (Windows fragt evtl. nach der Firewall:
+    "Zugriff zulassen" für private Netzwerke.)
+ 2. Handy ins selbe WLAN, QR-Code mit der Kamera scannen. Die App öffnet sich und übernimmt Name,
+    Persönlichkeit, Gedächtnis und – wenn angehakt – die API-Keys (Claude und Gemini).
+ 3. Fragt Chrome nach "Geräte im lokalen Netzwerk": erlauben.
+ 4. Chrome-Menü -> "Zum Startbildschirm hinzufügen".
+Oben in der App steht, wer antwortet: "PC verbunden" (zu Hause) oder "Unterwegs" (App selbst).
+Den PC steuern geht nur zu Hause. "Neu koppeln" am PC trennt alle bisherigen Handys.
+Klappt die Verbindung zu Hause nicht: in der App ⚙ -> "Ausweichweg: App direkt vom PC öffnen"
+(dann zum Sprechen das Mikrofon der Tastatur benutzen).
+
+Handy und PC in verschiedenen Netzen (unterwegs, Mobilfunk, anderes WLAN):
+Ist am PC "PC-Steuerung auch aus anderen Netzen" angehakt (Standard), kann Nova auf dem Handy auch
+unterwegs Aufträge an den PC geben ("Mach am PC die Musik leiser", "Fahr den PC herunter" – Rückfragen
+erscheinen auf dem Handy). Die Verbindung läuft über den kostenlosen Vermittlungsdienst ntfy.sh, ohne
+Installation, ohne Konto und ohne Router-Einstellungen. Jede Nachricht ist Ende-zu-Ende verschlüsselt
+(AES-256); der Schlüssel steckt nur im QR-Code. Der PC muss an sein und Nova laufen.
+Testen: in der App ⚙ -> "Fernverbindung testen". Nach dem Ein-/Ausschalten den QR-Code neu scannen.
+Stimme unterwegs: Ist die Fernverbindung eingerichtet, spricht die App auch unterwegs mit derselben Stimme
+wie am PC (der PC erzeugt sie und schickt sie verschlüsselt). Ist der PC aus, spricht die Handy-Stimme –
+die lässt sich in der App unter ⚙ -> "Handy-Stimme" mit "▶ Test" aussuchen.
+
+NOVA AUF DEM HANDY ÜBER TAILSCALE (optional, PC-Steuerung auch unterwegs)
+------------------------------------------------------------------------
+Das Handy wird zur Fernbedienung für Nova auf Ihrem PC (der PC muss an sein).
+ 1. Am PC: Tailscale installieren (https://tailscale.com/download/windows) und anmelden (kostenlos).
+ 2. Am Handy: App "Tailscale" aus dem Play Store, mit DEMSELBEN Konto anmelden.
+ 3. In Nova am PC: ⚙ -> "Handy & unterwegs" -> "Handy-Zugriff aktivieren".
+    (Beim allerersten Mal bittet Tailscale ggf. per Link, HTTPS-Zertifikate einzuschalten – bestätigen
+    und erneut auf "Aktivieren" klicken.)
+ 4. QR-Code mit dem Handy scannen, PIN eingeben, im Chrome-Menü "Zum Startbildschirm hinzufügen".
+Nova ist dann nur für Ihre eigenen Tailscale-Geräte erreichbar (nicht öffentlich im Internet) und
+zusätzlich mit PIN geschützt. "Neue PIN" meldet alle Handys ab.
+
+PC UND HANDY TEILEN SICH ALLES
+-----------------------------
+Sind PC und Handy-App gekoppelt, gleichen sie automatisch ab – im WLAN direkt, unterwegs über die Fernverbindung:
+ - Gedächtnis: was sich eine Nova merkt oder vergisst, weiß/vergisst die andere auch.
+ - Termine & Erinnerungen ("Erinnere mich morgen um 9 an …", "Termin am 24.12. um 18 Uhr …"): egal wo angelegt,
+   stehen sie auf beiden Seiten. Ausgelöst werden sie am PC; aufs Handy kommt eine Benachrichtigung bzw. ein
+   Anruf (wenn "mit Anruf"). Ist der PC aus, erinnert die App selbst (solange sie offen ist).
+ - "Was wurde gemacht": beide kennen das gemeinsame Protokoll ("Was hast du vorhin am PC gemacht?").
+Ansehen: am PC ⚙ -> Persönlichkeit & Gedächtnis; in der App ⚙ -> Gedächtnis ("↻ Jetzt abgleichen").
+
+GOOGLE (Kalender, Gmail, Aufgaben, Drive, Kontakte, YouTube)
+-----------------------------------------------------------
+Nach der einmaligen Einrichtung (am PC ⚙ -> Google, Schritt-für-Schritt-Anleitung dort, kostenlos) kann Nova z. B.:
+"Was steht morgen in meinem Kalender?", "Trag Essen mit Anna am Freitag 19 Uhr ein", "Hab ich neue Mails?",
+"Lies mir die Mail von Anna vor", "Schreib Anna, dass ich komme" (Senden nur nach Ihrem Ja), "Setz Milch auf meine
+Aufgabenliste", "Such in Drive nach der Steuererklärung", "Welche Nummer hat Anna?", "Such auf YouTube Lo-Fi-Musik".
+Einrichtung ohne Google Cloud Console (empfohlen, auch wenn die Cloud Console wegen der
+Zwei-Faktor-Anmeldung streikt): am PC ⚙ -> Google -> "Einfach einrichten":
+ 1. script.google.com -> Neues Projekt (normale Google-Anmeldung).
+ 2. Code im Editor löschen, in Nova "Nova-Skript kopieren" klicken, einfügen, speichern.
+ 3. Optional links bei "Dienste" + "Tasks API", "People API", "YouTube Data API" hinzufügen.
+ 4. "Bereitstellen" -> "Neue Bereitstellung" -> Web-App, "Ausführen als: Ich", "Zugriff: Jeder".
+ 5. Zugriff erlauben ("Erweitert" -> "Zu ... wechseln", es ist Ihr eigenes Skript).
+ 6. Die Web-App-URL (endet auf /exec) in Nova einfügen -> "Speichern & testen".
+Das Skript läuft nur in Ihrem Google-Konto und antwortet nur mit dem geheimen Schlüssel aus dem kopierten Code.
+Ändern Sie später etwas am Skript: "Bereitstellen" -> "Bereitstellungen verwalten" -> Bearbeiten -> "Neue Version".
+
+Das geht am PC und in der Handy-App (die App nutzt Google über Nova am PC). Ihre Google-Anmeldung bleibt nur auf
+Ihrem PC. Nicht kostenlos und daher nicht eingebaut: Google Maps, Übersetzer (Google Keep gibt es nur für Firmen).
+
+ANRUFE – NOVA RUFT SIE AN
+-------------------------
+Nova klingelt mit einem eigenen Klingelton (Glockenspiel). Ändern: Android-Einstellungen -> Apps -> Nova ->
+Benachrichtigungen -> "Anrufe von Nova" -> Ton.
+Nova kann Sie anrufen, wenn Sie nicht zu Hause sind – für Erinnerungen ("Ruf mich um 15 Uhr an und erinnere mich
+an den Zahnarzt"), auf Auftrag ("Ruf mich an, wenn …") oder wenn etwas wirklich Wichtiges passiert.
+ 1. Zuerst klingelt die Nova-App auf dem Handy wie ein echter Anruf – auch bei geschlossener App und gesperrtem
+    Bildschirm. Annehmen -> Nova sagt, worum es geht, und Sie können freihändig mit ihr weiterreden.
+    "Tschüss" / "Danke, das war's" oder "Auflegen" beendet das Gespräch. (Kostenlos, braucht die Fernverbindung.)
+ 2. Nimmt niemand ab, ruft Nova Ihre normale Handynummer an und liest die Nachricht vor (optional, über Twilio,
+    kostet ein paar Cent pro Minute). Abgelehnt = kein Telefonanruf.
+Einrichten am PC: ⚙ -> "Anrufe" (Twilio-Angaben optional) -> "Testanruf über die App" / "aufs Telefon".
+Testen unterwegs: in der App ⚙ -> "Anrufe von Nova" -> "Klingeln hier testen" (ohne PC) oder
+"Testanruf vom PC in 10 Sek." (kompletter Weg; Bildschirm ruhig sperren).
+In der App: ⚙ -> "Anrufe von Nova" – dort die Hinweise befolgen (Benachrichtigungen, Vollbild-Anrufe,
+Akku-Optimierung aus), damit Anrufe sicher ankommen.
+
+HANDY STEUERN & STANDARD-ASSISTENT (Android-App)
+-----------------------------------------------
+Nova kann Ihr Handy steuern: "Öffne Spotify", "Ruf Mama an", "Schreib Lisa per WhatsApp, dass ich später komme"
+(SMS/WhatsApp werden nur vorbereitet – Senden tippen Sie), "Stell einen Wecker auf 6:30", "Timer 10 Minuten",
+"Navigiere nach Hause", "Lautstärke 30 Prozent", "Handy lautlos", "Taschenlampe an", "Nächstes Lied", "Wie voll ist
+mein Akku?" – in der App und auch vom PC aus ("Stell mein Handy auf lautlos").
+
+JEDE APP BEDIENEN (Bedienhilfe): Schalten Sie in der App unter ⚙ -> "Handy-Steuerung & Assistent" die Bedienhilfe
+"Nova" ein. Dann kann Nova den Bildschirm lesen, tippen, Text eingeben, scrollen, Zurück/Startseite drücken usw. –
+z. B. "Schreib Lisa auf WhatsApp, dass ich später komme, und schick es ab", "Mach WLAN aus", "Such auf YouTube nach
+Kochvideos", "Lies mir vor, was auf dem Bildschirm steht". Auch vom PC aus öffnet Nova Apps dann direkt.
+Senden, Kaufen, Löschen u. ä. fragt Nova vorher nach (Einblendung oben am Handy bzw. am PC).
+Einschalten: "Bedienhilfe einschalten" -> "Installierte/Heruntergeladene Apps" -> Nova -> an. Ist der Schalter
+ausgegraut (Android 13+ bei selbst installierten Apps): in der App "Eingeschränkte Einstellungen zulassen" antippen
+-> oben rechts ⋮ -> "Eingeschränkte Einstellungen zulassen" -> danach nochmal einschalten.
+Ohne Bedienhilfe kann Android Apps vom PC aus nicht direkt öffnen; dann liegt eine Benachrichtigung zum Antippen bereit.
+In der App: ⚙ -> "Handy-Steuerung & Assistent" -> Kontakte & Anrufen erlauben, Lautlos-Zugriff erlauben.
+Standard-Assistent: dort "Nova als Standard-Assistent wählen" -> "Digitaler Assistent" -> Nova. Danach startet
+Nova beim langen Drücken der Power-/Home-Taste (bzw. der Headset-Taste) und hört sofort zu.
+Dabei erscheint Nova als Overlay über der aktuellen App: unten nur die Partikel, Ihr Gesagtes, Novas Antwort und
+das Eingabefeld – die App dahinter bleibt sichtbar. Tippen auf den freien Bereich oben (oder Zurück) schließt es.
+
+NOVA AUF DER SMARTWATCH (Wear OS: Pixel Watch, Galaxy Watch, Xiaomi Watch 2 …)
+------------------------------------------------------------------------------
+
+Die Uhr hat eine eigene kleine Nova-App ("NovaWatch.apk", hängt am Release unter "Assets").
+So antwortet sie:
+ 1. Ist das Handy in der Nähe und läuft dort die Nova-App (auch im Hintergrund), beantwortet das
+    Handy die Frage – mit allem, was die Handy-App kann (PC zu Hause, Gedächtnis, Handy-Steuerung …).
+    In der Handy-App erscheint die Frage mit ⌚ davor.
+ 2. Ist das Handy weg oder die App dort zu, fragt die Uhr Claude direkt (über WLAN/LTE der Uhr oder
+    das Internet des Handys per Bluetooth). Key, Name, Persönlichkeit und Gedächtnis bekommt die Uhr
+    automatisch von der Handy-App – einmal die Handy-App öffnen genügt.
+Bedienung: App öffnen -> Nova hört sofort zu. Kugel antippen = sprechen bzw. stoppen.
+           Kugel gedrückt halten = Status (Handy verbunden? Key da?), eigenen Key eingeben, Was ist neu, Verlauf löschen.
+           Knopf "Neu" unter der Kugel = die letzten Nova-Updates (kommen direkt von GitHub).
+           Endet eine Antwort mit einer Frage, hört Nova danach gleich wieder zu.
+Tipp: In den Uhr-Einstellungen lässt sich Nova auf eine Taste legen (z. B. "Tasten anpassen").
+
+UHR-APP INSTALLIEREN – SCHRITT FÜR SCHRITT
+..........................................
+Wear OS kann Apps nicht aus dem Browser laden. Nova kommt deshalb über das "Debugging über WLAN" der Uhr
+auf die Uhr – das erledigt die Nova-App auf dem Handy für Sie, ein PC ist nicht nötig.
+
+Was Sie brauchen:
+ - die Nova-App auf dem Handy in der neuesten Version (⚙ zeigt den Abschnitt "Nova-Uhr")
+ - Handy und Uhr im SELBEN WLAN (die Uhr muss im WLAN sein, nicht nur per Bluetooth am Handy)
+
+Schritt 1 – Entwickleroptionen auf der Uhr freischalten (nur einmal)
+  Uhr: Einstellungen -> System -> Info (bzw. "Über die Uhr" / "Software-Info")
+  -> 7x schnell auf "Build-Nummer" tippen, bis "Sie sind jetzt Entwickler" erscheint.
+
+Schritt 2 – WLAN-Debugging einschalten
+  Uhr: Einstellungen -> Entwickleroptionen (ganz unten)
+  -> "ADB-Debugging" einschalten
+  -> "Debugging über WLAN" einschalten (Frage "Zulassen?" mit OK bestätigen).
+  Merken Sie sich die Adresse, die dort steht, z. B. 192.168.1.50:41055  (= "Verbinden"-Adresse)
+
+Schritt 3 – Kopplungscode anzeigen
+  Uhr: im Menü "Debugging über WLAN" -> "Neues Gerät koppeln".
+  Die Uhr zeigt eine zweite Adresse (z. B. 192.168.1.50:37123) und einen 6-stelligen Code.
+  Dieses Fenster OFFEN LASSEN, bis Schritt 5 fertig ist – sonst verfällt der Code.
+
+Schritt 4 – Daten in die Handy-App eintragen
+  Handy: Nova-App -> ⚙ -> "Nova-Uhr" -> "Nova zum ersten Mal auf die Uhr bringen" antippen.
+   - "Koppeln: IP:Port"   -> die Adresse aus Schritt 3 (z. B. 192.168.1.50:37123)
+   - "Kopplungscode"      -> der 6-stellige Code aus Schritt 3
+   - "Verbinden: IP:Port" -> die Adresse aus Schritt 2 (z. B. 192.168.1.50:41055)
+                             (darf leer bleiben – dann sucht das Handy die Uhr selbst im WLAN)
+
+Schritt 5 – Installieren
+  Handy: "Nova auf die Uhr installieren" antippen. Darunter steht, was gerade passiert:
+  "Kopple mit der Uhr …" -> "Verbinde …" -> "Lade die Uhr-App …" -> "Installiere …"
+  -> "Nova ist auf der Uhr installiert." Die Uhr-App startet danach von selbst.
+
+Schritt 6 – Aufräumen (empfohlen)
+  Uhr: Entwickleroptionen -> "Debugging über WLAN" wieder AUS (spart Akku). Beim nächsten Mal genügt
+  es, das wieder einzuschalten – koppeln (Schritt 3) muss man nicht nochmal, nur die Verbinden-Adresse
+  kann sich ändern.
+
+Fertig. Öffnen Sie danach einmal die Nova-App auf dem Handy – dann bekommt die Uhr Name, Key,
+Persönlichkeit und Gedächtnis automatisch.
+
+UHR-APP AKTUALISIEREN (später)
+..............................
+  Ist eine neue Uhr-App da, sagt die Handy-App Bescheid ("Für die Uhr gibt es v1.0.xx …").
+  Handy: ⚙ -> "Nova-Uhr" -> "Uhr-App aktualisieren". Das Handy schickt die neue Uhr-App per Bluetooth.
+  Uhr: Meldung "Nova-Update bereit" antippen -> "Installieren".
+  Beim allerersten Update fragt die Uhr, ob Nova Apps installieren darf: "Aus dieser Quelle zulassen"
+  einschalten, dann zurück zu Nova – die Installation läuft weiter.
+  Kein Entwickler-Modus und kein WLAN-Debugging nötig – nur Bluetooth zum Handy.
+  (Erlaubt eine Uhr das nicht, geht es wie bei der Erstinstallation oder am PC, siehe unten.)
+
+WENN ETWAS NICHT KLAPPT
+.......................
+  "Koppeln abgelehnt"           -> Code abgelaufen: auf der Uhr "Neues Gerät koppeln" neu öffnen, neuen Code eintragen.
+  "Uhr im WLAN nicht gefunden"  -> "Verbinden"-Adresse aus Schritt 2 eintragen; Uhr wirklich im WLAN (nicht nur Bluetooth)?
+  "Verbindung fehlgeschlagen"   -> die Adresse ändert sich nach jedem Neustart der Uhr – neu ablesen (Schritt 2).
+  "andere Signatur"             -> eine alte Nova-App auf der Uhr: dort deinstallieren (Einstellungen -> Apps -> Nova),
+                                   dann Schritt 5 wiederholen.
+  "keine Uhr"                   -> die Adresse gehört zu einem anderen Gerät (z. B. Tablet) – Adresse der Uhr nehmen.
+
+Alternative am PC (mit dem Tablet-Werkzeug, lädt die neueste NovaWatch.apk selbst):
+    python tablet/nova_tablet.py uhr --koppeln IP:PORT CODE --ip IP:PORT   (beim ersten Mal)
+    python tablet/nova_tablet.py uhr                                         (später – letzte Adresse wird gemerkt;
+                                                                              neue IP/Port: --ip angeben)
+  Oder von Hand: adb pair IP:PORT CODE, adb connect IP:PORT, adb install NovaWatch.apk
+
+Wichtig: Handy-App und Uhr-App müssen aus demselben Repo stammen (gleiche Signatur), sonst
+         können sie nicht miteinander reden. Xiaomi-Uhren mit HyperOS/Vela (Watch S, Redmi Watch,
+         Smart Band) können keine Android-Apps installieren – dort geht Nova leider nicht.
+
+ANREDE (Sir / Miss / Madam)
+---------------------------
+⚙ -> "Anrede": wie Nova Sie anspricht. Gilt überall – in Antworten, Begrüßungen, Erinnerungen, Anrufen, in der
+Handy-App und auf der Uhr (die App übernimmt die Einstellung beim Abgleich mit dem PC, lässt sich dort aber auch
+selbst umstellen).
+
+STIMME
+------
+Lautstärke: Regler 🔊 unten in der Leiste (oder ⚙ -> Stimme). Nova spielt die Stimme selbst ab und erscheint im
+Windows-Lautstärkemixer als eigener Eintrag "Nova" – dort lässt sie sich ebenfalls regeln.
+⚙ -> Stimme:
+ - Microsoft (kostenlos): "Florian" ist die natürlichste männliche Stimme.
+ - Google Gemini: klingt deutlich menschlicher und spricht im Butler-Stil (ruhig, würdevoll, trockener Humor).
+   Den Sprechstil können Sie im Textfeld frei ändern. Nutzt Ihren Gemini-Key (geringe Kosten / Gratis-Kontingent).
+ - ElevenLabs: am menschlichsten, z. B. "George" (britischer Erzähler, spricht auch Deutsch). Eigener Key nötig,
+   kostenpflichtig (ab ca. 5 $/Monat).
+"▶ Probehören" spielt einen Beispielsatz. Ist ein Dienst nicht erreichbar oder das Kontingent aufgebraucht,
+spricht Nova automatisch mit der Microsoft-Stimme weiter. Die gewählte Stimme gilt auch für die Handy-App.
+
+SMART HOME (Licht, Steckdosen, Heizung, Rollläden, Kaffeevollautomat …)
+-----------------------------------------------------------------------
+Einrichten: ⚙ → „Smart Home“ → Marke aufklappen → Zugang eintragen → „Speichern & testen“.
+  - Home Assistant: Adresse + langlebiges Token (Profil → Sicherheit). Deckt fast alles ab: Bosch Smart Home,
+    Homematic IP, tado, Netatmo, Miele, Sonos, Xiaomi, Ring, Eve, Matter, Zigbee …
+  - Philips Hue: „Suchen“, dann Knopf auf der Bridge drücken und „Koppeln“.
+  - Home Connect (Bosch, Siemens, Neff, Gaggenau, Constructa): Client ID von developer.home-connect.com
+    (OAuth Flow „Device Flow“), „Koppeln“, im Browser bestätigen. Am Gerät „Fernstart“ erlauben.
+  - Shelly: „Suchen“ findet alle Shellys im Heimnetz.
+  - FRITZ!DECT: FRITZ!Box-Benutzer mit Recht „Smart Home“.
+  - IKEA DIRIGERA: IP eintragen, „Koppeln“, Aktionsknopf am Hub drücken.
+  - Govee: API-Key aus der Govee-App.  - Tuya / Smart Life: Access ID + Secret aus iot.tuya.com.
+Alexa und Google Home haben keine offene Schnittstelle – deren Geräte über den Hersteller oder Home Assistant.
+Beispiele: „Mach das Licht im Wohnzimmer aus“, „Stehlampe auf 30 Prozent“, „Küche warmweiß“,
+„Heizung im Bad auf 22 Grad“, „Rollos runter“, „Szene Filmabend“, „Mach mir einen Espresso, stark, 40 ml“,
+„Ist die Spülmaschine fertig?“, „Welche Geräte habe ich?“.
+Nova fragt nach, bevor sie ein Schloss öffnet, ein Garagentor öffnet oder einen Backofen/Herd startet.
+
+PERSÖNLICHKEIT
+--------------
+Novas Art zu reden steht in %APPDATA%\Nova\personality.txt (⚙ -> "Persönlichkeit bearbeiten").
+Änderungen gelten ab der nächsten Frage. Datei löschen = zurück zum Standard.
+Die frühere, lockere Kumpel-Persönlichkeit liegt als Backup in %APPDATA%\Nova\personality_backup_kumpel.txt
+(und im Projekt als personality_kumpel.txt) – zum Zurückwechseln einfach den Inhalt übernehmen.
+
+ALLE RECHTE AM HANDY
+--------------------
+In der Nova-App ganz unten unter ⚙ → „Alle Rechte für Nova“ steht, was Nova darf (grün) und was noch fehlt (rot).
+„Einschalten“ öffnet direkt die richtige Android-Einstellung. Am schnellsten geht es per ADB vom PC:
+  1. Handy: Einstellungen → Über das Telefon → 7× auf „Build-Nummer“ tippen.
+  2. Entwickleroptionen → „Debugging über WLAN“ an → „Gerät mit Kopplungscode koppeln“.
+  3. PC: Nova ⚙ → „Handy per ADB“ → IP:Port und Code eintragen → Koppeln → „Rechte aufs Handy übertragen“.
+Danach hält die App Bedienhilfe und Benachrichtigungszugriff selbst an und schaltet nach einem Neustart das
+WLAN-Debugging wieder ein, damit der PC das Handy erreicht. Nicht möglich (verbietet Android): Displaysperre
+entsperren, geschützte Bildschirme (Banking, Passwörter) sehen.
+
+SICHERHEIT
+----------
+- Herunterfahren, Neustart, Abmelden, Löschen, Überschreiben und Programme mit ungespeicherten Änderungen
+  schließen fragt Nova immer nach ("Soll ich wirklich ...?" -> "Ja" / "Nein" sagen oder klicken).
+- Gelöscht wird nur in den Papierkorb. Windows-, Programm- und ProgramData-Ordner sind für
+  Schreib- und Löschaktionen gesperrt.
+- Freie Konsolen-Befehle sind standardmäßig AUS (⚙ -> PC-Steuerung). Wenn an, erklärt Nova vorher,
+  was der Befehl tut, und fragt nach.
+- Jede ausgeführte Aktion steht in %APPDATA%\Nova\actions.log.
+- Nova fragt außerdem vor Nachrichten, E-Mails und Käufen nach.
+- Notbremse für Maus/Tastatur: Maus ganz in eine Bildschirmecke schieben.
+
+EINSTELLUNGEN & LOG
+-------------------
+Einstellungsdatei:  %APPDATA%\Nova\.env   (in die Explorer-Adressleiste eingeben)
+Logdatei:           %APPDATA%\Nova\nova.log
+
+PROBLEME
+--------
+- Spracherkennung: läuft lokal mit Whisper (offline, nichts geht ins Internet). Beim ersten Start
+  lädt Nova das Sprachmodell einmalig herunter (Small: ca. 500 MB) – das dauert etwas.
+  Zu langsam? Über ⚙ "Whisper Base" wählen. Zu ungenau? "Whisper Medium".
+- Kein eigenes Fenster / leeres Fenster: Nova braucht die "Microsoft Edge WebView2 Runtime"
+  (bei Windows 10/11 normalerweise dabei). Klappt es nicht, nimmt Nova automatisch das Edge-Fenster.
+  Umstellen geht auch über ⚙ -> Fenster.
+- "Ollama antwortet nicht": Ollama-App starten (Lama-Symbol unten rechts in der Taskleiste).
+- Lokale KI zu langsam: über ⚙ das Modell qwen3:4b eintragen (kleiner, schneller, etwas dümmer).
+- Anderes Ollama-Modell (z. B. qwen4): ⚙ → Lokal mit Ollama → genauen Namen von ollama.com/library eintragen →
+  „Jetzt herunterladen“. Nova erkennt selbst, ob das Modell Werkzeuge, Bilder und Denkmodus kann, und stellt
+  den Kontext groß genug ein. Das Modell sollte kleiner sein als Ihr Grafikspeicher.
+- Nova.exe nochmal gestartet, aber kein Fenster? Nova läuft schon – ein erneuter Start öffnet
+  das Fenster wieder, falls es geschlossen war.
+- Falsches Mikrofon / falsche Kamera: über ⚙ auswählen. Der Pegelbalken zeigt, ob das Mikrofon
+  dich hört. Hört die Spracherkennung trotzdem das falsche, in den Windows-Soundeinstellungen das
+  Standardmikrofon umstellen (Link im ⚙-Menü).
+- Kamera geht nicht: In einer anderen App belegt (Discord, OBS, VRChat)? Dort schließen.
+- Antivirus meckert über Nova.exe: Das passiert bei selbstgebauten PyInstaller-Dateien öfter.
+  Du hast sie selbst gebaut, also kannst du sie in die Ausnahmen aufnehmen.
+
+OHNE EXE TESTEN
+---------------
+start_ohne_exe.bat startet Nova direkt mit Python.
+
+GITHUB & AUTO-UPDATES
+---------------------
+Einmal einrichten (ca. 5 Minuten):
+ 1. Auf https://github.com anmelden -> oben rechts "+" -> "New repository".
+    Name: nova   |   Sichtbarkeit: PUBLIC (sonst kann Nova keine Updates abrufen)
+    -> "Create repository".
+ 2. Auf der neuen Repo-Seite auf "uploading an existing file" klicken und den
+    GESAMTEN Inhalt dieses Ordners hineinziehen – auch den Ordner ".github"!
+    NICHT hochladen: eine Datei namens ".env" (falls vorhanden, da steht dein Key drin),
+    Nova.exe, die Ordner .buildenv / build / dist.
+    -> unten "Commit changes".
+ 3. Rechts auf "Releases" -> "Create a new release" (bzw. "Draft a new release").
+    Bei "Choose a tag" eintippen:  v1.0.0   -> "Create new tag".
+    Titel z. B. "Nova 1.0.0" -> "Publish release".
+ 4. Jetzt baut GitHub die Nova.exe (Reiter "Actions", dauert ca. 5 Minuten).
+    Danach hängt sie unten im Release unter "Assets" -> dort herunterladen.
+ 5. Diese Nova.exe benutzen. Ab jetzt prüft sie bei jedem Start (und alle 6 Stunden)
+    auf GitHub, ob es eine neuere Version gibt.
+
+Neue Version veröffentlichen:
+ Einfach Änderungen ins Repo hochladen (Push auf "main"). GitHub erhöht die Version
+ automatisch (v1.0.1 -> v1.0.2 ...), baut Nova.exe und veröffentlicht das Release.
+ Nach ca. 2-3 Minuten zeigt jede laufende Nova oben "Update verfügbar".
+ Klick auf "Jetzt aktualisieren" -> Nova lädt die neue exe, tauscht sich aus und startet neu.
+ (Kein Release gewünscht? "[skip release]" in die Commit-Nachricht schreiben.)
+
+Sicherheit: Nova lädt Updates nur aus deinem eigenen Repo und prüft die Prüfsumme
+(SHA-256), die GitHub mitliefert. Wer Schreibrechte auf dein Repo hat, kann Nova-Updates
+veröffentlichen – also niemandem sonst Schreibzugriff geben.
+Im ⚙-Menü siehst du die installierte Version und kannst manuell nach Updates suchen.
