@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 NOVA_DATA = Path(os.environ.get("APPDATA", Path.home())) / "Nova"
 TOOLS = (NOVA_DATA if NOVA_DATA.is_dir() else HERE) / "platform-tools"
 BACKUP = HERE / "abgeschaltet.json"
-REPO = "businessheavenlybloodwolf-netizen/Nova"
+REPO = "renthecyberfenrir/Nova"
 
 # Diese Pakete NIE abschalten: System, Tastatur, WebView (Nova läuft darin), Spracherkennung/-ausgabe.
 SCHUTZ = (

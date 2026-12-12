@@ -1616,7 +1616,7 @@ async function showNews() {
   const box = $('newsList'), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   box.textContent = 'Lade …';
   try {
-    let repo = 'businessheavenlybloodwolf-netizen/Nova';
+    let repo = 'renthecyberfenrir/Nova';
     try { const v = await (await fetch('version.json')).json(); if (v.repo) repo = v.repo; } catch {}
     const rels = await (await fetch(`https://api.github.com/repos/${repo}/releases?per_page=30`)).json();
     if (!Array.isArray(rels)) throw new Error('keine Liste');
@@ -1636,7 +1636,7 @@ $('newsBtn').onclick = showNews;
 let watchLatest = null;            // {tag, url} der neuesten NovaWatch.apk
 async function latestWatchApk() {
   if (watchLatest) return watchLatest;
-  let repo = 'businessheavenlybloodwolf-netizen/Nova';
+  let repo = 'renthecyberfenrir/Nova';
   try { const v = await (await fetch('version.json')).json(); if (v.repo) repo = v.repo; } catch {}
   const j = await (await fetch(`https://api.github.com/repos/${repo}/releases/latest`)).json();
   const a = (j.assets || []).find(x => x.name === 'NovaWatch.apk');
