@@ -242,7 +242,7 @@ jobs:
         run: |
           mkdir -p ~/.android
           cp ../android-app/nova-debug.keystore ~/.android/debug.keystore   # gleiche Signatur wie die Handy-App (nötig für die Verbindung)
-          gradle assembleDebug --no-daemon --stacktrace -PnovaVersion="v1.0.${{ github.run_number }}"
+          gradle assembleDebug --no-daemon --stacktrace -PnovaVersion="v1.0.$(( ${{ github.run_number }} + 300 ))"   # +300: liegt über den Versionen aus dem alten Repo (bis 1.0.205)
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/NovaWatch.apk"
           ls -la "$GITHUB_WORKSPACE/NovaWatch.apk"
 
@@ -287,7 +287,7 @@ jobs:
         run: |
           mkdir -p ~/.android
           cp ../android-app/nova-debug.keystore ~/.android/debug.keystore   # feste Signatur, damit Updates drüber installieren
-          gradle assembleDebug --no-daemon --stacktrace -PnovaVersion="v1.0.${{ github.run_number }}"
+          gradle assembleDebug --no-daemon --stacktrace -PnovaVersion="v1.0.$(( ${{ github.run_number }} + 300 ))"   # +300: liegt über den Versionen aus dem alten Repo (bis 1.0.205)
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/NovaTablet.apk"
           ls -la "$GITHUB_WORKSPACE/NovaTablet.apk"
 
