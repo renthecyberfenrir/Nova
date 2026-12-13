@@ -200,11 +200,22 @@ jobs:
           python3 patch-android.py "${{ needs.build.outputs.tag }}"
           npx cap sync android
 
+      - name: Signaturschlüssel aus dem Secret holen
+        # feste Signatur für Handy-, Uhr- und Tablet-App -> Updates installieren sich drüber
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_B64 fehlt (Settings -> Secrets and variables -> Actions)"
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android > /dev/null
+
       - name: APK bauen
         working-directory: android-app/android
         run: |
-          mkdir -p ~/.android
-          cp ../nova-debug.keystore ~/.android/debug.keystore   # immer dieselbe Signatur -> Updates installieren sich drüber
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Nova.apk"
@@ -237,11 +248,22 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      - name: Signaturschlüssel aus dem Secret holen
+        # feste Signatur für Handy-, Uhr- und Tablet-App -> Updates installieren sich drüber
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_B64 fehlt (Settings -> Secrets and variables -> Actions)"
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android > /dev/null
+
       - name: Uhr-APK bauen
         working-directory: wear-app
         run: |
-          mkdir -p ~/.android
-          cp ../android-app/nova-debug.keystore ~/.android/debug.keystore   # gleiche Signatur wie die Handy-App (nötig für die Verbindung)
           gradle assembleDebug --no-daemon --stacktrace -PnovaVersion="v1.0.$(( ${{ github.run_number }} + 300 ))"   # +300: liegt über den Versionen aus dem alten Repo (bis 1.0.205)
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/NovaWatch.apk"
           ls -la "$GITHUB_WORKSPACE/NovaWatch.apk"
@@ -282,11 +304,22 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      - name: Signaturschlüssel aus dem Secret holen
+        # feste Signatur für Handy-, Uhr- und Tablet-App -> Updates installieren sich drüber
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_B64 fehlt (Settings -> Secrets and variables -> Actions)"
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android > /dev/null
+
       - name: Tablet-APK bauen
         working-directory: tablet-app
         run: |
-          mkdir -p ~/.android
-          cp ../android-app/nova-debug.keystore ~/.android/debug.keystore   # feste Signatur, damit Updates drüber installieren
           gradle assembleDebug --no-daemon --stacktrace -PnovaVersion="v1.0.$(( ${{ github.run_number }} + 300 ))"   # +300: liegt über den Versionen aus dem alten Repo (bis 1.0.205)
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/NovaTablet.apk"
           ls -la "$GITHUB_WORKSPACE/NovaTablet.apk"

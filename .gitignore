@@ -27,3 +27,7 @@ webview/
 whisper/
 google_token.json
 ets2map/
+
+# Signaturschlüssel der Android-Apps liegt als GitHub-Secret ANDROID_KEYSTORE_B64, nie ins Repo
+*.keystore
+*.jks
